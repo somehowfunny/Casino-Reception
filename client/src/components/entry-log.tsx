@@ -22,7 +22,7 @@ export function EntryLog({ entries, guests, onConfirmTicket, compact, isLoading 
     return (
       <div className="space-y-3">
         {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-16 w-full rounded-xl bg-[#1a1a24]" />
+          <Skeleton key={i} className="h-16 w-full rounded-xl" />
         ))}
       </div>
     );
@@ -31,10 +31,10 @@ export function EntryLog({ entries, guests, onConfirmTicket, compact, isLoading 
   if (entries.length === 0) {
     return (
       <div className="text-center py-8">
-        <div className="w-14 h-14 rounded-2xl bg-[#1a1a24] flex items-center justify-center mx-auto mb-3">
-          <ClipboardList className="w-7 h-7 text-gray-600" />
+        <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-3">
+          <ClipboardList className="w-7 h-7 text-gray-400" />
         </div>
-        <p className="text-gray-500 text-sm">Keine Eintritte vorhanden</p>
+        <p className="text-gray-400 text-sm">Keine Eintritte vorhanden</p>
       </div>
     );
   }
@@ -44,19 +44,19 @@ export function EntryLog({ entries, guests, onConfirmTicket, compact, isLoading 
       {entries.map((entry) => (
         <div
           key={entry.id}
-          className="flex items-center justify-between p-3.5 rounded-xl bg-[#1a1a24]/60 border border-amber-900/10 hover:border-amber-900/20 transition-colors"
+          className="flex items-center justify-between p-3.5 rounded-xl bg-gray-50 border border-gray-200 hover:border-gray-300 transition-colors"
           data-testid={`entry-log-${entry.id}`}
         >
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
               entry.ticketConfirmed
-                ? "bg-emerald-500/10 text-emerald-400"
-                : "bg-amber-500/10 text-amber-400"
+                ? "bg-emerald-100 text-emerald-600"
+                : "bg-amber-100 text-amber-600"
             }`}>
-              <Ticket className="w-4.5 h-4.5" />
+              <Ticket className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-sm font-medium text-white">
+              <p className="text-sm font-medium text-gray-900">
                 {getGuestName(entry.guestId)}
               </p>
               <div className="flex items-center gap-2 mt-0.5">
@@ -64,12 +64,12 @@ export function EntryLog({ entries, guests, onConfirmTicket, compact, isLoading 
                   <span className="text-xs text-gray-500 font-mono">{entry.ticketNumber}</span>
                 )}
                 {!compact && entry.entryTime && (
-                  <span className="text-xs text-gray-600">
+                  <span className="text-xs text-gray-400">
                     {new Date(entry.entryTime).toLocaleString("de-DE")}
                   </span>
                 )}
                 {compact && entry.entryTime && (
-                  <span className="text-xs text-gray-600">
+                  <span className="text-xs text-gray-400">
                     {new Date(entry.entryTime).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}
                   </span>
                 )}
@@ -81,19 +81,19 @@ export function EntryLog({ entries, guests, onConfirmTicket, compact, isLoading 
           </div>
           <div className="flex items-center gap-2">
             {entry.ticketConfirmed ? (
-              <Badge variant="outline" className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-xs">
+              <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs">
                 <Check className="w-3 h-3 mr-1" />
-                Bestätigt
+                Ticket Ausgegeben
               </Badge>
             ) : (
               <Button
                 onClick={() => onConfirmTicket(entry.id)}
                 size="sm"
-                className="bg-amber-600/20 hover:bg-amber-600/30 text-amber-400 border border-amber-500/20 text-xs h-7 px-3 rounded-lg"
+                className="bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 text-xs h-7 px-3 rounded-lg"
                 data-testid={`button-confirm-ticket-${entry.id}`}
               >
                 <Check className="w-3 h-3 mr-1" />
-                Bestätigen
+                Ticket Ausgegeben
               </Button>
             )}
           </div>

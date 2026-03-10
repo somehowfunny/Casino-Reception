@@ -1,10 +1,11 @@
 import { db } from "./db";
-import { guests, entries } from "@shared/schema";
-import { sql } from "drizzle-orm";
+import { guests, entries, preferenceOptions } from "@shared/schema";
 
 export async function seedDatabase() {
   const existingGuests = await db.select().from(guests);
   if (existingGuests.length > 0) return;
+
+  const now = new Date();
 
   const seedGuests = await db.insert(guests).values([
     {
@@ -14,10 +15,20 @@ export async function seedDatabase() {
       nationality: "Deutsch",
       idType: "Personalausweis",
       idNumber: "T220001293",
+      address: "Hauptstraße 42",
+      addressCity: "Berlin",
+      addressPostalCode: "10115",
+      addressCountry: "Deutschland",
+      mobilePrefix: "+49",
+      mobileNumber: "1701234567",
+      email1: "max.mueller@email.de",
       hasPlayerCard: true,
       playerLevel: "Gold",
+      playerCardIssuedAt: now,
       blocked: false,
       notes: "Stammgast seit 2019",
+      preference1: "Whisky Sour",
+      preference2: "Steak medium",
     },
     {
       firstName: "Anna",
@@ -26,10 +37,24 @@ export async function seedDatabase() {
       nationality: "Österreich",
       idType: "Reisepass",
       idNumber: "P4820193",
+      address: "Wiener Gasse 7",
+      addressCity: "Wien",
+      addressPostalCode: "1010",
+      addressCountry: "Österreich",
+      mobilePrefix: "+43",
+      mobileNumber: "6641234567",
+      phonePrefix: "+43",
+      phoneNumber: "12345678",
+      email1: "anna.schmidt@email.at",
+      email2: "a.schmidt@business.at",
       hasPlayerCard: true,
       playerLevel: "Platin",
+      playerCardIssuedAt: new Date(now.getTime() - 86400000 * 30),
       blocked: false,
       notes: "VIP-Kundin",
+      preference1: "Champagner",
+      preference2: "Lachs",
+      preference3: "Roulette",
     },
     {
       firstName: "Hans",
@@ -38,6 +63,12 @@ export async function seedDatabase() {
       nationality: "Schweiz",
       idType: "Personalausweis",
       idNumber: "C3920128",
+      address: "Bahnhofstrasse 15",
+      addressCity: "Zürich",
+      addressPostalCode: "8001",
+      addressCountry: "Schweiz",
+      mobilePrefix: "+41",
+      mobileNumber: "791234567",
       hasPlayerCard: false,
       blocked: true,
       blockUntil: "2026-06-01",
@@ -50,9 +81,19 @@ export async function seedDatabase() {
       nationality: "Deutsch",
       idType: "Führerschein",
       idNumber: "B8291034",
+      address: "Lindenstraße 23",
+      addressCity: "München",
+      addressPostalCode: "80331",
+      addressCountry: "Deutschland",
+      mobilePrefix: "+49",
+      mobileNumber: "1761234567",
+      email1: "sophie.fischer@email.de",
       hasPlayerCard: true,
       playerLevel: "Silber",
+      playerCardIssuedAt: now,
       blocked: false,
+      preference1: "Gin Tonic",
+      preference3: "Blackjack",
     },
     {
       firstName: "Lukas",
@@ -61,6 +102,13 @@ export async function seedDatabase() {
       nationality: "Deutsch",
       idType: "Personalausweis",
       idNumber: "T110029384",
+      address: "Am Marktplatz 8",
+      addressCity: "Frankfurt",
+      addressPostalCode: "60311",
+      addressCountry: "Deutschland",
+      mobilePrefix: "+49",
+      mobileNumber: "1521234567",
+      email1: "lukas.bauer@email.de",
       hasPlayerCard: false,
       blocked: false,
       notes: "Erstbesuch am 10.01.2026",
@@ -92,6 +140,35 @@ export async function seedDatabase() {
       notes: "Erstbesuch - Willkommenspaket",
     },
   ]);
+
+  const existingPrefs = await db.select().from(preferenceOptions);
+  if (existingPrefs.length === 0) {
+    await db.insert(preferenceOptions).values([
+      { category: 1, label: "Getränk", value: "Whisky Sour" },
+      { category: 1, label: "Getränk", value: "Gin Tonic" },
+      { category: 1, label: "Getränk", value: "Champagner" },
+      { category: 1, label: "Getränk", value: "Rotwein" },
+      { category: 1, label: "Getränk", value: "Weißwein" },
+      { category: 1, label: "Getränk", value: "Cocktail" },
+      { category: 1, label: "Getränk", value: "Bier" },
+      { category: 1, label: "Getränk", value: "Alkoholfrei" },
+      { category: 2, label: "Essen", value: "Steak medium" },
+      { category: 2, label: "Essen", value: "Steak rare" },
+      { category: 2, label: "Essen", value: "Lachs" },
+      { category: 2, label: "Essen", value: "Pasta" },
+      { category: 2, label: "Essen", value: "Salat" },
+      { category: 2, label: "Essen", value: "Vegetarisch" },
+      { category: 3, label: "Spiel", value: "Roulette" },
+      { category: 3, label: "Spiel", value: "Blackjack" },
+      { category: 3, label: "Spiel", value: "Poker" },
+      { category: 3, label: "Spiel", value: "Baccarat" },
+      { category: 3, label: "Spiel", value: "Spielautomaten" },
+      { category: 4, label: "Sonstiges", value: "Raucherbereich" },
+      { category: 4, label: "Sonstiges", value: "VIP Lounge" },
+      { category: 4, label: "Sonstiges", value: "Live Musik" },
+      { category: 4, label: "Sonstiges", value: "Parkservice" },
+    ]);
+  }
 
   console.log("Database seeded with sample data");
 }

@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertGuestSchema, insertEntrySchema } from "@shared/schema";
+import { insertGuestSchema, insertEntrySchema, insertPreferenceOptionSchema } from "@shared/schema";
 import { z } from "zod";
 
 const patchGuestSchema = insertGuestSchema.partial();
@@ -14,6 +14,16 @@ export async function registerRoutes(
 
   app.get("/api/guests", async (_req, res) => {
     const guests = await storage.getGuests();
+    res.json(guests);
+  });
+
+  app.get("/api/guests/spieltag", async (_req, res) => {
+    const guests = await storage.getNewGuestsSpieltag();
+    res.json(guests);
+  });
+
+  app.get("/api/guests/new-cards", async (_req, res) => {
+    const guests = await storage.getNewPlayerCardsSpieltag();
     res.json(guests);
   });
 
@@ -35,6 +45,9 @@ export async function registerRoutes(
   app.post("/api/guests", async (req, res) => {
     const parsed = insertGuestSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: parsed.error.message });
+    if (parsed.data.hasPlayerCard && !parsed.data.playerCardIssuedAt) {
+      parsed.data.playerCardIssuedAt = new Date();
+    }
     const guest = await storage.createGuest(parsed.data);
     res.status(201).json(guest);
   });
@@ -61,6 +74,11 @@ export async function registerRoutes(
   app.get("/api/entries", async (_req, res) => {
     const allEntries = await storage.getEntries();
     res.json(allEntries);
+  });
+
+  app.get("/api/entries/spieltag", async (_req, res) => {
+    const spieltagEntries = await storage.getSpieltageEntries();
+    res.json(spieltagEntries);
   });
 
   app.get("/api/entries/guest/:guestId", async (req, res) => {
@@ -99,6 +117,38 @@ export async function registerRoutes(
     const updated = await storage.updateEntry(id, parsed.data);
     if (!updated) return res.status(404).json({ message: "Eintrag nicht gefunden" });
     res.json(updated);
+  });
+
+  app.get("/api/preferences", async (_req, res) => {
+    const options = await storage.getPreferenceOptions();
+    res.json(options);
+  });
+
+  app.get("/api/preferences/:category", async (req, res) => {
+    const category = parseInt(req.params.category);
+    if (isNaN(category) || category < 1 || category > 4) {
+      return res.status(400).json({ message: "Ungültige Kategorie (1-4)" });
+    }
+    const options = await storage.getPreferenceOptionsByCategory(category);
+    res.json(options);
+  });
+
+  app.post("/api/preferences", async (req, res) => {
+    const parsed = insertPreferenceOptionSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: parsed.error.message });
+    if (parsed.data.category < 1 || parsed.data.category > 4) {
+      return res.status(400).json({ message: "Kategorie muss zwischen 1 und 4 liegen" });
+    }
+    const option = await storage.createPreferenceOption(parsed.data);
+    res.status(201).json(option);
+  });
+
+  app.delete("/api/preferences/:id", async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Ungültige ID" });
+    const deleted = await storage.deletePreferenceOption(id);
+    if (!deleted) return res.status(404).json({ message: "Option nicht gefunden" });
+    res.json({ success: true });
   });
 
   return httpServer;

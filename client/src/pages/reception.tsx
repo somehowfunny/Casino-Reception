@@ -5,20 +5,20 @@ import { useToast } from "@/hooks/use-toast";
 import type { Guest, Entry } from "@shared/schema";
 import { GuestForm } from "@/components/guest-form";
 import { GuestList } from "@/components/guest-list";
-import { GuestDetail } from "@/components/guest-detail";
 import { EntryLog } from "@/components/entry-log";
 import { StatsCards } from "@/components/stats-cards";
+import { useLocation } from "wouter";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { UserPlus, Users, ClipboardList, LayoutDashboard } from "lucide-react";
+import { UserPlus, Users, ClipboardList, LayoutDashboard, Settings } from "lucide-react";
 
 export default function Reception() {
-  const [selectedGuestId, setSelectedGuestId] = useState<number | null>(null);
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const [activeTab, setActiveTab] = useState("register");
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
 
   const { data: guests = [], isLoading: guestsLoading } = useQuery<Guest[]>({
@@ -29,6 +29,18 @@ export default function Reception() {
     queryKey: ["/api/entries"],
   });
 
+  const { data: spieltagGuests = [] } = useQuery<Guest[]>({
+    queryKey: ["/api/guests/spieltag"],
+  });
+
+  const { data: spieltagEntries = [] } = useQuery<Entry[]>({
+    queryKey: ["/api/entries/spieltag"],
+  });
+
+  const { data: newCards = [] } = useQuery<Guest[]>({
+    queryKey: ["/api/guests/new-cards"],
+  });
+
   const createGuestMutation = useMutation({
     mutationFn: async (data: any) => {
       const res = await apiRequest("POST", "/api/guests", data);
@@ -36,29 +48,12 @@ export default function Reception() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/guests"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/guests/spieltag"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/guests/new-cards"] });
       toast({ title: "Erfolg", description: "Gast wurde erfolgreich registriert." });
-      setActiveTab("guests");
     },
     onError: (error: Error) => {
       toast({ title: "Fehler", description: error.message, variant: "destructive" });
-    },
-  });
-
-  const createEntryMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const res = await apiRequest("POST", "/api/entries", data);
-      return res.json();
-    },
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/entries"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/guests"] });
-      if (variables.guestId) {
-        queryClient.invalidateQueries({ queryKey: ["/api/entries/guest", variables.guestId] });
-      }
-      toast({ title: "Erfolg", description: "Eintritt wurde erfasst." });
-    },
-    onError: (error: Error) => {
-      toast({ title: "Zugang verweigert", description: error.message, variant: "destructive" });
     },
   });
 
@@ -69,39 +64,34 @@ export default function Reception() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/entries"] });
-      toast({ title: "Ticket bestätigt", description: "Das Ticket wurde erfolgreich bestätigt." });
+      queryClient.invalidateQueries({ queryKey: ["/api/entries/spieltag"] });
+      toast({ title: "Ticket ausgegeben", description: "Das Ticket wurde erfolgreich ausgegeben." });
     },
   });
 
-  const todayEntries = allEntries.filter((e) => {
-    const entryDate = new Date(e.entryTime!);
-    const today = new Date();
-    return entryDate.toDateString() === today.toDateString();
-  });
-
   const blockedGuests = guests.filter((g) => g.blocked);
-  const activeGuests = guests.filter((g) => !g.blocked);
+  const [showNewOnly, setShowNewOnly] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0a0a0f] via-[#111118] to-[#0d0d14]">
-      <header className="border-b border-amber-900/30 bg-[#0c0c12]/80 backdrop-blur-xl sticky top-0 z-50">
+    <div className="min-h-screen bg-white">
+      <header className="border-b border-gray-200 bg-white sticky top-0 z-50 shadow-sm">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-500/20">
-              <span className="text-lg font-bold text-black">C</span>
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-md">
+              <span className="text-lg font-bold text-white">C</span>
             </div>
             <div>
-              <h1 className="text-xl font-bold text-white tracking-tight" data-testid="text-app-title">
+              <h1 className="text-xl font-bold text-gray-900 tracking-tight" data-testid="text-app-title">
                 Casino Rezeption
               </h1>
-              <p className="text-xs text-amber-500/70 font-medium tracking-wider uppercase">
+              <p className="text-xs text-amber-600 font-medium tracking-wider uppercase">
                 Empfangssystem
               </p>
             </div>
           </div>
           <div className="flex items-center gap-3">
             <div className="text-right">
-              <p className="text-sm text-gray-400" data-testid="text-date">
+              <p className="text-sm text-gray-500" data-testid="text-date">
                 {new Date().toLocaleDateString("de-DE", {
                   weekday: "long",
                   year: "numeric",
@@ -109,8 +99,8 @@ export default function Reception() {
                   day: "numeric",
                 })}
               </p>
-              <p className="text-xs text-amber-500/60" data-testid="text-entry-count">
-                {todayEntries.length} Eintritte heute
+              <p className="text-xs text-amber-600" data-testid="text-entry-count">
+                {spieltagEntries.length} Eintritte (Spieltag)
               </p>
             </div>
             <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -120,26 +110,26 @@ export default function Reception() {
 
       <main className="max-w-7xl mx-auto px-6 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-          <TabsList className="bg-[#16161f] border border-amber-900/20 p-1 h-auto rounded-xl">
-            <TabsTrigger
-              value="dashboard"
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-600 data-[state=active]:to-amber-700 data-[state=active]:text-black data-[state=active]:shadow-lg data-[state=active]:shadow-amber-500/20 text-gray-400 rounded-lg px-5 py-2.5 text-sm font-medium transition-all"
-              data-testid="tab-dashboard"
-            >
-              <LayoutDashboard className="w-4 h-4 mr-2" />
-              Übersicht
-            </TabsTrigger>
+          <TabsList className="bg-gray-100 border border-gray-200 p-1 h-auto rounded-xl">
             <TabsTrigger
               value="register"
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-600 data-[state=active]:to-amber-700 data-[state=active]:text-black data-[state=active]:shadow-lg data-[state=active]:shadow-amber-500/20 text-gray-400 rounded-lg px-5 py-2.5 text-sm font-medium transition-all"
+              className="data-[state=active]:bg-amber-600 data-[state=active]:text-white data-[state=active]:shadow-sm text-gray-600 rounded-lg px-5 py-2.5 text-sm font-medium transition-all"
               data-testid="tab-register"
             >
               <UserPlus className="w-4 h-4 mr-2" />
               Neuer Gast
             </TabsTrigger>
             <TabsTrigger
+              value="dashboard"
+              className="data-[state=active]:bg-amber-600 data-[state=active]:text-white data-[state=active]:shadow-sm text-gray-600 rounded-lg px-5 py-2.5 text-sm font-medium transition-all"
+              data-testid="tab-dashboard"
+            >
+              <LayoutDashboard className="w-4 h-4 mr-2" />
+              Übersicht
+            </TabsTrigger>
+            <TabsTrigger
               value="guests"
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-600 data-[state=active]:to-amber-700 data-[state=active]:text-black data-[state=active]:shadow-lg data-[state=active]:shadow-amber-500/20 text-gray-400 rounded-lg px-5 py-2.5 text-sm font-medium transition-all"
+              className="data-[state=active]:bg-amber-600 data-[state=active]:text-white data-[state=active]:shadow-sm text-gray-600 rounded-lg px-5 py-2.5 text-sm font-medium transition-all"
               data-testid="tab-guests"
             >
               <Users className="w-4 h-4 mr-2" />
@@ -147,74 +137,27 @@ export default function Reception() {
             </TabsTrigger>
             <TabsTrigger
               value="entries"
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-600 data-[state=active]:to-amber-700 data-[state=active]:text-black data-[state=active]:shadow-lg data-[state=active]:shadow-amber-500/20 text-gray-400 rounded-lg px-5 py-2.5 text-sm font-medium transition-all"
+              className="data-[state=active]:bg-amber-600 data-[state=active]:text-white data-[state=active]:shadow-sm text-gray-600 rounded-lg px-5 py-2.5 text-sm font-medium transition-all"
               data-testid="tab-entries"
             >
               <ClipboardList className="w-4 h-4 mr-2" />
               Eintritte
             </TabsTrigger>
+            <TabsTrigger
+              value="backoffice"
+              className="data-[state=active]:bg-amber-600 data-[state=active]:text-white data-[state=active]:shadow-sm text-gray-600 rounded-lg px-5 py-2.5 text-sm font-medium transition-all"
+              data-testid="tab-backoffice"
+            >
+              <Settings className="w-4 h-4 mr-2" />
+              Backoffice
+            </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="dashboard" className="space-y-8">
-            <StatsCards
-              totalGuests={guests.length}
-              todayEntries={todayEntries.length}
-              blockedGuests={blockedGuests.length}
-              activePlayerCards={guests.filter((g) => g.hasPlayerCard).length}
-              isLoading={guestsLoading || entriesLoading}
-            />
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-[#13131b] border border-amber-900/20 rounded-2xl p-6">
-                <h3 className="text-lg font-semibold text-white mb-4">Letzte Eintritte</h3>
-                <EntryLog
-                  entries={todayEntries.slice(0, 5)}
-                  guests={guests}
-                  onConfirmTicket={(id) => confirmTicketMutation.mutate(id)}
-                  compact
-                  isLoading={entriesLoading}
-                />
-              </div>
-              <div className="bg-[#13131b] border border-amber-900/20 rounded-2xl p-6">
-                <h3 className="text-lg font-semibold text-white mb-4">Gesperrte Gäste</h3>
-                {blockedGuests.length === 0 ? (
-                  <div className="text-center py-8">
-                    <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto mb-3">
-                      <Users className="w-6 h-6 text-emerald-500" />
-                    </div>
-                    <p className="text-gray-500 text-sm">Keine gesperrten Gäste</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {blockedGuests.map((guest) => (
-                      <div
-                        key={guest.id}
-                        className="flex items-center justify-between p-3 rounded-xl bg-red-500/5 border border-red-500/20"
-                        data-testid={`blocked-guest-${guest.id}`}
-                      >
-                        <div>
-                          <p className="text-sm font-medium text-white">
-                            {guest.firstName} {guest.lastName}
-                          </p>
-                          <p className="text-xs text-red-400">
-                            Gesperrt bis: {guest.blockUntil || "Unbefristet"}
-                          </p>
-                        </div>
-                        <div className="px-2 py-1 rounded-md bg-red-500/10 text-red-400 text-xs font-medium">
-                          Gesperrt
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </TabsContent>
-
           <TabsContent value="register">
-            <div className="max-w-2xl mx-auto">
-              <div className="bg-[#13131b] border border-amber-900/20 rounded-2xl p-8">
+            <div className="max-w-3xl mx-auto">
+              <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-sm">
                 <div className="mb-6">
-                  <h2 className="text-2xl font-bold text-white">Neuen Gast registrieren</h2>
+                  <h2 className="text-2xl font-bold text-gray-900">Neuen Gast registrieren</h2>
                   <p className="text-gray-500 mt-1">Erfassen Sie die Daten des neuen Gastes</p>
                 </div>
                 <GuestForm
@@ -225,27 +168,93 @@ export default function Reception() {
             </div>
           </TabsContent>
 
+          <TabsContent value="dashboard" className="space-y-8">
+            <StatsCards
+              newGuestsSpieltag={spieltagGuests.length}
+              spieltagEntries={spieltagEntries.length}
+              blockedGuests={blockedGuests.length}
+              newCardsSpieltag={newCards.length}
+              isLoading={guestsLoading || entriesLoading}
+              onStatClick={(stat) => {
+                if (stat === "neue-gäste") {
+                  setShowNewOnly(true);
+                  setActiveTab("guests");
+                }
+              }}
+            />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Letzte Eintritte (Spieltag)</h3>
+                <EntryLog
+                  entries={spieltagEntries.slice(0, 5)}
+                  guests={guests}
+                  onConfirmTicket={(id) => confirmTicketMutation.mutate(id)}
+                  compact
+                  isLoading={entriesLoading}
+                />
+              </div>
+              <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Gesperrte Gäste</h3>
+                {blockedGuests.length === 0 ? (
+                  <div className="text-center py-8">
+                    <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3">
+                      <Users className="w-6 h-6 text-emerald-500" />
+                    </div>
+                    <p className="text-gray-400 text-sm">Keine gesperrten Gäste</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {blockedGuests.map((guest) => (
+                      <div
+                        key={guest.id}
+                        className="flex items-center justify-between p-3 rounded-xl bg-red-50 border border-red-200"
+                        data-testid={`blocked-guest-${guest.id}`}
+                      >
+                        <div>
+                          <p className="text-sm font-medium text-gray-900">
+                            {guest.firstName} {guest.lastName}
+                          </p>
+                          <p className="text-xs text-red-600">
+                            Gesperrt bis: {guest.blockUntil || "Unbefristet"}
+                          </p>
+                        </div>
+                        <div className="px-2 py-1 rounded-md bg-red-100 text-red-700 text-xs font-medium">
+                          Gesperrt
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </TabsContent>
+
           <TabsContent value="guests">
-            {selectedGuestId ? (
-              <GuestDetail
-                guestId={selectedGuestId}
-                onBack={() => setSelectedGuestId(null)}
-                onCreateEntry={(data) => createEntryMutation.mutate(data)}
-                isCreatingEntry={createEntryMutation.isPending}
-              />
-            ) : (
-              <GuestList
-                guests={guests}
-                isLoading={guestsLoading}
-                onSelectGuest={(id) => setSelectedGuestId(id)}
-              />
+            {showNewOnly && (
+              <div className="mb-4 flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-xl">
+                <p className="text-sm text-blue-700 font-medium">Nur neue Gäste dieses Spieltags angezeigt</p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowNewOnly(false)}
+                  className="text-blue-600 hover:text-blue-800 text-xs"
+                  data-testid="button-show-all-guests"
+                >
+                  Alle anzeigen
+                </Button>
+              </div>
             )}
+            <GuestList
+              guests={showNewOnly ? spieltagGuests : guests}
+              isLoading={guestsLoading}
+              onSelectGuest={(id) => setLocation(`/guest/${id}`)}
+            />
           </TabsContent>
 
           <TabsContent value="entries">
-            <div className="bg-[#13131b] border border-amber-900/20 rounded-2xl p-6">
+            <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
               <div className="mb-6">
-                <h2 className="text-2xl font-bold text-white">Eintrittsliste</h2>
+                <h2 className="text-2xl font-bold text-gray-900">Eintrittsliste</h2>
                 <p className="text-gray-500 mt-1">Alle erfassten Eintritte</p>
               </div>
               <EntryLog
@@ -256,8 +265,152 @@ export default function Reception() {
               />
             </div>
           </TabsContent>
+
+          <TabsContent value="backoffice">
+            <BackofficePreferences />
+          </TabsContent>
         </Tabs>
       </main>
+    </div>
+  );
+}
+
+import { useQuery as useQ, useMutation as useM } from "@tanstack/react-query";
+import type { PreferenceOption } from "@shared/schema";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Plus, Trash2 } from "lucide-react";
+
+const CATEGORY_LABELS: Record<number, string> = {
+  1: "Präferenz 1 – Getränk",
+  2: "Präferenz 2 – Essen",
+  3: "Präferenz 3 – Spiel / Maschine",
+  4: "Präferenz 4 – Sonstiges",
+};
+
+function BackofficePreferences() {
+  const [newValue, setNewValue] = useState("");
+  const [newCategory, setNewCategory] = useState("1");
+  const [newLabel, setNewLabel] = useState("");
+  const { toast } = useToast();
+
+  const { data: options = [], isLoading } = useQ<PreferenceOption[]>({
+    queryKey: ["/api/preferences"],
+  });
+
+  const createMutation = useM({
+    mutationFn: async (data: any) => {
+      const res = await apiRequest("POST", "/api/preferences", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/preferences"] });
+      setNewValue("");
+      setNewLabel("");
+      toast({ title: "Erfolg", description: "Option hinzugefügt." });
+    },
+  });
+
+  const deleteMutation = useM({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/preferences/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/preferences"] });
+      toast({ title: "Gelöscht", description: "Option wurde entfernt." });
+    },
+  });
+
+  const grouped = [1, 2, 3, 4].map((cat) => ({
+    category: cat,
+    label: CATEGORY_LABELS[cat],
+    items: options.filter((o) => o.category === cat),
+  }));
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-6">
+      <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+        <h2 className="text-2xl font-bold text-gray-900 mb-1">Präferenz-Verwaltung</h2>
+        <p className="text-gray-500 text-sm mb-6">
+          Definieren Sie die Auswahloptionen für Gästepräferenzen
+        </p>
+
+        <div className="flex gap-3 items-end mb-8 p-4 bg-gray-50 border border-gray-200 rounded-xl">
+          <div className="flex-1">
+            <label className="text-sm font-medium text-gray-700 mb-1.5 block">Kategorie</label>
+            <Select value={newCategory} onValueChange={setNewCategory}>
+              <SelectTrigger className="bg-white border-gray-300 text-gray-900 h-10" data-testid="select-pref-category">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-white border-gray-200">
+                <SelectItem value="1">1 – Getränk</SelectItem>
+                <SelectItem value="2">2 – Essen</SelectItem>
+                <SelectItem value="3">3 – Spiel / Maschine</SelectItem>
+                <SelectItem value="4">4 – Sonstiges</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex-1">
+            <label className="text-sm font-medium text-gray-700 mb-1.5 block">Wert</label>
+            <Input
+              value={newValue}
+              onChange={(e) => setNewValue(e.target.value)}
+              placeholder="z.B. Whisky Sour"
+              className="bg-white border-gray-300 text-gray-900 placeholder:text-gray-400 h-10"
+              data-testid="input-pref-value"
+            />
+          </div>
+          <Button
+            onClick={() => {
+              if (!newValue.trim()) return;
+              createMutation.mutate({
+                category: parseInt(newCategory),
+                label: CATEGORY_LABELS[parseInt(newCategory)].split(" – ")[1] || "Option",
+                value: newValue.trim(),
+              });
+            }}
+            disabled={!newValue.trim() || createMutation.isPending}
+            className="bg-amber-600 hover:bg-amber-700 text-white h-10 px-4"
+            data-testid="button-add-pref"
+          >
+            <Plus className="w-4 h-4 mr-1" />
+            Hinzufügen
+          </Button>
+        </div>
+
+        <div className="space-y-6">
+          {grouped.map((group) => (
+            <div key={group.category}>
+              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-3">
+                {group.label}
+              </h3>
+              {group.items.length === 0 ? (
+                <p className="text-sm text-gray-400 italic">Keine Optionen definiert</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {group.items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 border border-gray-200 rounded-lg text-sm text-gray-800"
+                      data-testid={`pref-option-${item.id}`}
+                    >
+                      {item.value}
+                      <button
+                        onClick={() => deleteMutation.mutate(item.id)}
+                        className="text-gray-400 hover:text-red-500 transition-colors"
+                        data-testid={`button-delete-pref-${item.id}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

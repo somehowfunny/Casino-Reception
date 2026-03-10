@@ -1,6 +1,31 @@
-import { guests, entries, type Guest, type InsertGuest, type Entry, type InsertEntry } from "@shared/schema";
+import {
+  guests, entries, preferenceOptions,
+  type Guest, type InsertGuest, type Entry, type InsertEntry,
+  type PreferenceOption, type InsertPreferenceOption
+} from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, or, ilike } from "drizzle-orm";
+import { eq, desc, and, or, ilike, gte, lt } from "drizzle-orm";
+
+export function getSpieltag(): { start: Date; end: Date } {
+  const now = new Date();
+  const today6am = new Date(now);
+  today6am.setHours(6, 0, 0, 0);
+
+  let start: Date;
+  let end: Date;
+
+  if (now >= today6am) {
+    start = today6am;
+    end = new Date(today6am);
+    end.setDate(end.getDate() + 1);
+  } else {
+    start = new Date(today6am);
+    start.setDate(start.getDate() - 1);
+    end = today6am;
+  }
+
+  return { start, end };
+}
 
 export interface IStorage {
   getGuests(): Promise<Guest[]>;
@@ -11,8 +36,15 @@ export interface IStorage {
   checkKYC(firstName: string, lastName: string, dob: string): Promise<{ blocked: boolean; blockUntil?: string | null; blockReason?: string | null }>;
   getEntries(): Promise<Entry[]>;
   getEntriesByGuest(guestId: number): Promise<Entry[]>;
+  getSpieltageEntries(): Promise<Entry[]>;
   createEntry(entry: InsertEntry): Promise<Entry>;
   updateEntry(id: number, data: Partial<InsertEntry>): Promise<Entry | undefined>;
+  getNewGuestsSpieltag(): Promise<Guest[]>;
+  getNewPlayerCardsSpieltag(): Promise<Guest[]>;
+  getPreferenceOptions(): Promise<PreferenceOption[]>;
+  getPreferenceOptionsByCategory(category: number): Promise<PreferenceOption[]>;
+  createPreferenceOption(option: InsertPreferenceOption): Promise<PreferenceOption>;
+  deletePreferenceOption(id: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -67,6 +99,13 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(entries).where(eq(entries.guestId, guestId)).orderBy(desc(entries.entryTime));
   }
 
+  async getSpieltageEntries(): Promise<Entry[]> {
+    const { start, end } = getSpieltag();
+    return db.select().from(entries).where(
+      and(gte(entries.entryTime, start), lt(entries.entryTime, end))
+    ).orderBy(desc(entries.entryTime));
+  }
+
   async createEntry(entry: InsertEntry): Promise<Entry> {
     const [created] = await db.insert(entries).values(entry).returning();
     return created;
@@ -75,6 +114,42 @@ export class DatabaseStorage implements IStorage {
   async updateEntry(id: number, data: Partial<InsertEntry>): Promise<Entry | undefined> {
     const [updated] = await db.update(entries).set(data).where(eq(entries.id, id)).returning();
     return updated;
+  }
+
+  async getNewGuestsSpieltag(): Promise<Guest[]> {
+    const { start, end } = getSpieltag();
+    return db.select().from(guests).where(
+      and(gte(guests.createdAt, start), lt(guests.createdAt, end))
+    ).orderBy(desc(guests.createdAt));
+  }
+
+  async getNewPlayerCardsSpieltag(): Promise<Guest[]> {
+    const { start, end } = getSpieltag();
+    return db.select().from(guests).where(
+      and(
+        eq(guests.hasPlayerCard, true),
+        gte(guests.playerCardIssuedAt, start),
+        lt(guests.playerCardIssuedAt, end)
+      )
+    ).orderBy(desc(guests.playerCardIssuedAt));
+  }
+
+  async getPreferenceOptions(): Promise<PreferenceOption[]> {
+    return db.select().from(preferenceOptions).orderBy(preferenceOptions.category, preferenceOptions.label);
+  }
+
+  async getPreferenceOptionsByCategory(category: number): Promise<PreferenceOption[]> {
+    return db.select().from(preferenceOptions).where(eq(preferenceOptions.category, category)).orderBy(preferenceOptions.label);
+  }
+
+  async createPreferenceOption(option: InsertPreferenceOption): Promise<PreferenceOption> {
+    const [created] = await db.insert(preferenceOptions).values(option).returning();
+    return created;
+  }
+
+  async deletePreferenceOption(id: number): Promise<boolean> {
+    const result = await db.delete(preferenceOptions).where(eq(preferenceOptions.id, id)).returning();
+    return result.length > 0;
   }
 }
 

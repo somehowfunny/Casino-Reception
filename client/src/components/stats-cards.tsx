@@ -2,73 +2,97 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Users, LogIn, ShieldAlert, CreditCard } from "lucide-react";
 
 interface StatsCardsProps {
-  totalGuests: number;
-  todayEntries: number;
+  newGuestsSpieltag: number;
+  spieltagEntries: number;
   blockedGuests: number;
-  activePlayerCards: number;
+  newCardsSpieltag: number;
   isLoading: boolean;
+  onStatClick?: (stat: string) => void;
 }
 
-export function StatsCards({ totalGuests, todayEntries, blockedGuests, activePlayerCards, isLoading }: StatsCardsProps) {
+export function StatsCards({ newGuestsSpieltag, spieltagEntries, blockedGuests, newCardsSpieltag, isLoading, onStatClick }: StatsCardsProps) {
   const stats = [
     {
-      label: "Registrierte Gäste",
-      value: totalGuests,
+      key: "neue-gäste",
+      label: "Neue Gäste (Spieltag)",
+      value: newGuestsSpieltag,
       icon: Users,
-      gradient: "from-blue-500/15 to-blue-600/5",
-      iconColor: "text-blue-400",
-      borderColor: "border-blue-500/15",
+      bg: "bg-blue-50",
+      iconBg: "bg-blue-100",
+      iconColor: "text-blue-600",
+      borderColor: "border-blue-200",
+      valueColor: "text-blue-700",
+      clickable: true,
     },
     {
+      key: "eintritte",
       label: "Eintritte heute",
-      value: todayEntries,
+      value: spieltagEntries,
       icon: LogIn,
-      gradient: "from-emerald-500/15 to-emerald-600/5",
-      iconColor: "text-emerald-400",
-      borderColor: "border-emerald-500/15",
+      bg: "bg-emerald-50",
+      iconBg: "bg-emerald-100",
+      iconColor: "text-emerald-600",
+      borderColor: "border-emerald-200",
+      valueColor: "text-emerald-700",
+      clickable: false,
     },
     {
+      key: "gesperrt",
       label: "Gesperrte Gäste",
       value: blockedGuests,
       icon: ShieldAlert,
-      gradient: "from-red-500/15 to-red-600/5",
-      iconColor: "text-red-400",
-      borderColor: "border-red-500/15",
+      bg: "bg-red-50",
+      iconBg: "bg-red-100",
+      iconColor: "text-red-600",
+      borderColor: "border-red-200",
+      valueColor: "text-red-700",
+      clickable: false,
     },
     {
-      label: "Spielerkarten",
-      value: activePlayerCards,
+      key: "neue-karten",
+      label: "Spielerkarten neu (Spieltag)",
+      value: newCardsSpieltag,
       icon: CreditCard,
-      gradient: "from-amber-500/15 to-amber-600/5",
-      iconColor: "text-amber-400",
-      borderColor: "border-amber-500/15",
+      bg: "bg-amber-50",
+      iconBg: "bg-amber-100",
+      iconColor: "text-amber-600",
+      borderColor: "border-amber-200",
+      valueColor: "text-amber-700",
+      clickable: false,
     },
   ];
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {stats.map((stat) => (
-        <div
-          key={stat.label}
-          className={`bg-gradient-to-br ${stat.gradient} border ${stat.borderColor} rounded-2xl p-5 transition-all duration-200 hover:scale-[1.02]`}
-          data-testid={`stat-${stat.label.toLowerCase().replace(/\s+/g, "-")}`}
+        <button
+          key={stat.key}
+          onClick={() => stat.clickable && onStatClick?.(stat.key)}
+          disabled={!stat.clickable}
+          className={`${stat.bg} border ${stat.borderColor} rounded-2xl p-5 transition-all duration-200 text-left ${
+            stat.clickable ? "hover:shadow-md cursor-pointer" : "cursor-default"
+          }`}
+          data-testid={`stat-${stat.key}`}
         >
           {isLoading ? (
             <div className="space-y-3">
-              <Skeleton className="h-10 w-10 rounded-xl bg-white/5" />
-              <Skeleton className="h-8 w-16 bg-white/5" />
-              <Skeleton className="h-4 w-24 bg-white/5" />
+              <Skeleton className="h-10 w-10 rounded-xl" />
+              <Skeleton className="h-8 w-16" />
+              <Skeleton className="h-4 w-24" />
             </div>
           ) : (
             <>
-              <div className={`w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center mb-3`}>
+              <div className={`w-10 h-10 rounded-xl ${stat.iconBg} flex items-center justify-center mb-3`}>
                 <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
               </div>
-              <p className="text-3xl font-bold text-white tracking-tight">{stat.value}</p>
-              <p className="text-sm text-gray-400 mt-1">{stat.label}</p>
+              <p className={`text-3xl font-bold tracking-tight ${stat.valueColor}`}>{stat.value}</p>
+              <p className="text-sm text-gray-500 mt-1">{stat.label}</p>
+              {stat.clickable && (
+                <p className="text-xs text-blue-500 mt-2 font-medium">Klicken für Details →</p>
+              )}
             </>
           )}
-        </div>
+        </button>
       ))}
     </div>
   );
