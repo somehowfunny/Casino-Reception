@@ -4,7 +4,7 @@ import {
   type PreferenceOption, type InsertPreferenceOption
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, or, ilike, gte, lt } from "drizzle-orm";
+import { eq, desc, and, or, ilike, gte, lt, count, sql } from "drizzle-orm";
 
 export function getSpieltag(): { start: Date; end: Date } {
   const now = new Date();
@@ -28,13 +28,17 @@ export function getSpieltag(): { start: Date; end: Date } {
 }
 
 export interface IStorage {
-  getGuests(): Promise<Guest[]>;
+  getGuests(page?: number, limit?: number): Promise<{ guests: Guest[]; total: number; page: number; totalPages: number }>;
   getGuest(id: number): Promise<Guest | undefined>;
-  searchGuests(query: string): Promise<Guest[]>;
+  getGuestCounts(): Promise<{ total: number; blocked: number }>;
+  searchGuests(query: string, limit?: number): Promise<Guest[]>;
   createGuest(guest: InsertGuest): Promise<Guest>;
   updateGuest(id: number, guest: Partial<InsertGuest>): Promise<Guest | undefined>;
   checkKYC(firstName: string, lastName: string, dob: string): Promise<{ blocked: boolean; blockUntil?: string | null; blockReason?: string | null }>;
   getEntries(): Promise<Entry[]>;
+  getEntriesWithGuests(limit?: number): Promise<Array<Entry & { guestFirstName: string; guestLastName: string }>>;
+  getSpieltageEntriesWithGuests(): Promise<Array<Entry & { guestFirstName: string; guestLastName: string }>>;
+  getBlockedGuests(): Promise<Guest[]>;
   getEntriesByGuest(guestId: number): Promise<Entry[]>;
   getSpieltageEntries(): Promise<Entry[]>;
   createEntry(entry: InsertEntry): Promise<Entry>;
@@ -48,8 +52,18 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  async getGuests(): Promise<Guest[]> {
-    return db.select().from(guests).orderBy(desc(guests.createdAt));
+  async getGuests(page = 1, limit = 50): Promise<{ guests: Guest[]; total: number; page: number; totalPages: number }> {
+    const offset = (page - 1) * limit;
+    const [countResult] = await db.select({ value: count() }).from(guests);
+    const total = countResult.value;
+    const rows = await db.select().from(guests).orderBy(desc(guests.createdAt)).limit(limit).offset(offset);
+    return { guests: rows, total, page, totalPages: Math.ceil(total / limit) };
+  }
+
+  async getGuestCounts(): Promise<{ total: number; blocked: number }> {
+    const [totalResult] = await db.select({ value: count() }).from(guests);
+    const [blockedResult] = await db.select({ value: count() }).from(guests).where(eq(guests.blocked, true));
+    return { total: totalResult.value, blocked: blockedResult.value };
   }
 
   async getGuest(id: number): Promise<Guest | undefined> {
@@ -57,14 +71,17 @@ export class DatabaseStorage implements IStorage {
     return guest;
   }
 
-  async searchGuests(query: string): Promise<Guest[]> {
+  async searchGuests(query: string, limit = 50): Promise<Guest[]> {
     return db.select().from(guests).where(
       or(
         ilike(guests.firstName, `%${query}%`),
         ilike(guests.lastName, `%${query}%`),
-        ilike(guests.idNumber, `%${query}%`)
+        ilike(guests.idNumber, `%${query}%`),
+        ilike(guests.email1, `%${query}%`),
+        ilike(guests.addressCity, `%${query}%`),
+        ilike(guests.mobileNumber, `%${query}%`)
       )
-    ).orderBy(desc(guests.createdAt));
+    ).orderBy(desc(guests.createdAt)).limit(limit);
   }
 
   async createGuest(guest: InsertGuest): Promise<Guest> {
@@ -92,7 +109,50 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getEntries(): Promise<Entry[]> {
-    return db.select().from(entries).orderBy(desc(entries.entryTime));
+    return db.select().from(entries).orderBy(desc(entries.entryTime)).limit(200);
+  }
+
+  async getEntriesWithGuests(limit = 200): Promise<Array<Entry & { guestFirstName: string; guestLastName: string }>> {
+    const rows = await db
+      .select({
+        id: entries.id,
+        guestId: entries.guestId,
+        ticketNumber: entries.ticketNumber,
+        ticketConfirmed: entries.ticketConfirmed,
+        notes: entries.notes,
+        entryTime: entries.entryTime,
+        guestFirstName: guests.firstName,
+        guestLastName: guests.lastName,
+      })
+      .from(entries)
+      .innerJoin(guests, eq(entries.guestId, guests.id))
+      .orderBy(desc(entries.entryTime))
+      .limit(limit);
+    return rows;
+  }
+
+  async getSpieltageEntriesWithGuests(): Promise<Array<Entry & { guestFirstName: string; guestLastName: string }>> {
+    const { start, end } = getSpieltag();
+    const rows = await db
+      .select({
+        id: entries.id,
+        guestId: entries.guestId,
+        ticketNumber: entries.ticketNumber,
+        ticketConfirmed: entries.ticketConfirmed,
+        notes: entries.notes,
+        entryTime: entries.entryTime,
+        guestFirstName: guests.firstName,
+        guestLastName: guests.lastName,
+      })
+      .from(entries)
+      .innerJoin(guests, eq(entries.guestId, guests.id))
+      .where(and(gte(entries.entryTime, start), lt(entries.entryTime, end)))
+      .orderBy(desc(entries.entryTime));
+    return rows;
+  }
+
+  async getBlockedGuests(): Promise<Guest[]> {
+    return db.select().from(guests).where(eq(guests.blocked, true)).orderBy(desc(guests.createdAt));
   }
 
   async getEntriesByGuest(guestId: number): Promise<Entry[]> {

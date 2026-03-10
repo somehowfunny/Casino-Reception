@@ -12,9 +12,16 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
 
-  app.get("/api/guests", async (_req, res) => {
-    const guests = await storage.getGuests();
-    res.json(guests);
+  app.get("/api/guests", async (req, res) => {
+    const page = Math.max(1, parseInt(req.query.page as string) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 50));
+    const result = await storage.getGuests(page, limit);
+    res.json(result);
+  });
+
+  app.get("/api/guests/count", async (_req, res) => {
+    const counts = await storage.getGuestCounts();
+    res.json(counts);
   });
 
   app.get("/api/guests/spieltag", async (_req, res) => {
@@ -28,10 +35,15 @@ export async function registerRoutes(
   });
 
   app.get("/api/guests/search", async (req, res) => {
-    const query = req.query.q as string;
-    if (!query) return res.json([]);
+    const query = (req.query.q as string || "").trim();
+    if (query.length < 2) return res.json([]);
     const guests = await storage.searchGuests(query);
     res.json(guests);
+  });
+
+  app.get("/api/guests/blocked", async (_req, res) => {
+    const blocked = await storage.getBlockedGuests();
+    res.json(blocked);
   });
 
   app.get("/api/guests/:id", async (req, res) => {
@@ -72,12 +84,12 @@ export async function registerRoutes(
   });
 
   app.get("/api/entries", async (_req, res) => {
-    const allEntries = await storage.getEntries();
+    const allEntries = await storage.getEntriesWithGuests();
     res.json(allEntries);
   });
 
   app.get("/api/entries/spieltag", async (_req, res) => {
-    const spieltagEntries = await storage.getSpieltageEntries();
+    const spieltagEntries = await storage.getSpieltageEntriesWithGuests();
     res.json(spieltagEntries);
   });
 

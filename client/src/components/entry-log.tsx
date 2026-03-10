@@ -1,23 +1,22 @@
-import type { Entry, Guest } from "@shared/schema";
+import type { Entry } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Check, Ticket, ClipboardList } from "lucide-react";
 
+interface EntryWithGuest extends Entry {
+  guestFirstName?: string;
+  guestLastName?: string;
+}
+
 interface EntryLogProps {
-  entries: Entry[];
-  guests: Guest[];
+  entries: EntryWithGuest[];
   onConfirmTicket: (entryId: number) => void;
   compact?: boolean;
   isLoading: boolean;
 }
 
-export function EntryLog({ entries, guests, onConfirmTicket, compact, isLoading }: EntryLogProps) {
-  const getGuestName = (guestId: number) => {
-    const guest = guests.find((g) => g.id === guestId);
-    return guest ? `${guest.firstName} ${guest.lastName}` : "Unbekannt";
-  };
-
+export function EntryLog({ entries, onConfirmTicket, compact, isLoading }: EntryLogProps) {
   if (isLoading) {
     return (
       <div className="space-y-3">
@@ -57,7 +56,9 @@ export function EntryLog({ entries, guests, onConfirmTicket, compact, isLoading 
             </div>
             <div>
               <p className="text-sm font-medium text-gray-900">
-                {getGuestName(entry.guestId)}
+                {entry.guestFirstName && entry.guestLastName
+                  ? `${entry.guestFirstName} ${entry.guestLastName}`
+                  : `Gast #${entry.guestId}`}
               </p>
               <div className="flex items-center gap-2 mt-0.5">
                 {entry.ticketNumber && (

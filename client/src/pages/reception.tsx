@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { Guest, Entry } from "@shared/schema";
+import type { Guest } from "@shared/schema";
 import { GuestForm } from "@/components/guest-form";
 import { GuestList } from "@/components/guest-list";
 import { EntryLog } from "@/components/entry-log";
@@ -21,11 +21,7 @@ export default function Reception() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
-  const { data: guests = [], isLoading: guestsLoading } = useQuery<Guest[]>({
-    queryKey: ["/api/guests"],
-  });
-
-  const { data: allEntries = [], isLoading: entriesLoading } = useQuery<Entry[]>({
+  const { data: allEntries = [], isLoading: entriesLoading } = useQuery<any[]>({
     queryKey: ["/api/entries"],
   });
 
@@ -33,12 +29,20 @@ export default function Reception() {
     queryKey: ["/api/guests/spieltag"],
   });
 
-  const { data: spieltagEntries = [] } = useQuery<Entry[]>({
+  const { data: spieltagEntries = [] } = useQuery<any[]>({
     queryKey: ["/api/entries/spieltag"],
   });
 
   const { data: newCards = [] } = useQuery<Guest[]>({
     queryKey: ["/api/guests/new-cards"],
+  });
+
+  const { data: guestCounts } = useQuery<{ total: number; blocked: number }>({
+    queryKey: ["/api/guests/count"],
+  });
+
+  const { data: blockedGuests = [] } = useQuery<Guest[]>({
+    queryKey: ["/api/guests/blocked"],
   });
 
   const createGuestMutation = useMutation({
@@ -50,6 +54,7 @@ export default function Reception() {
       queryClient.invalidateQueries({ queryKey: ["/api/guests"] });
       queryClient.invalidateQueries({ queryKey: ["/api/guests/spieltag"] });
       queryClient.invalidateQueries({ queryKey: ["/api/guests/new-cards"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/guests/count"] });
       toast({ title: "Erfolg", description: "Gast wurde erfolgreich registriert." });
     },
     onError: (error: Error) => {
@@ -69,7 +74,6 @@ export default function Reception() {
     },
   });
 
-  const blockedGuests = guests.filter((g) => g.blocked);
   const [showNewOnly, setShowNewOnly] = useState(false);
 
   return (
@@ -172,9 +176,9 @@ export default function Reception() {
             <StatsCards
               newGuestsSpieltag={spieltagGuests.length}
               spieltagEntries={spieltagEntries.length}
-              blockedGuests={blockedGuests.length}
+              blockedGuests={guestCounts?.blocked || 0}
               newCardsSpieltag={newCards.length}
-              isLoading={guestsLoading || entriesLoading}
+              isLoading={entriesLoading}
               onStatClick={(stat) => {
                 if (stat === "neue-gäste") {
                   setShowNewOnly(true);
@@ -187,7 +191,6 @@ export default function Reception() {
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">Letzte Eintritte (Spieltag)</h3>
                 <EntryLog
                   entries={spieltagEntries.slice(0, 5)}
-                  guests={guests}
                   onConfirmTicket={(id) => confirmTicketMutation.mutate(id)}
                   compact
                   isLoading={entriesLoading}
@@ -245,8 +248,8 @@ export default function Reception() {
               </div>
             )}
             <GuestList
-              guests={showNewOnly ? spieltagGuests : guests}
-              isLoading={guestsLoading}
+              spieltagGuests={spieltagGuests}
+              showOnlyNew={showNewOnly}
               onSelectGuest={(id) => setLocation(`/guest/${id}`)}
             />
           </TabsContent>
@@ -259,7 +262,6 @@ export default function Reception() {
               </div>
               <EntryLog
                 entries={allEntries}
-                guests={guests}
                 onConfirmTicket={(id) => confirmTicketMutation.mutate(id)}
                 isLoading={entriesLoading}
               />

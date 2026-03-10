@@ -1,13 +1,21 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { Guest } from "@shared/schema";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, ShieldAlert, CreditCard, ChevronRight, Users } from "lucide-react";
+import { ShieldAlert, CreditCard, ChevronRight, ChevronLeft, Users } from "lucide-react";
+
+interface PaginatedGuests {
+  guests: Guest[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
 
 interface GuestListProps {
-  guests: Guest[];
-  isLoading: boolean;
+  spieltagGuests?: Guest[];
+  showOnlyNew?: boolean;
   onSelectGuest: (id: number) => void;
 }
 
@@ -17,23 +25,31 @@ function getLevelColor(level: string | null | undefined) {
     case "Silber": return "bg-gray-100 text-gray-700 border-gray-300";
     case "Gold": return "bg-amber-50 text-amber-700 border-amber-200";
     case "Platin": return "bg-purple-50 text-purple-700 border-purple-200";
+    case "Diamant": return "bg-cyan-50 text-cyan-700 border-cyan-200";
     default: return "bg-gray-100 text-gray-500 border-gray-200";
   }
 }
 
-export function GuestList({ guests, isLoading, onSelectGuest }: GuestListProps) {
-  const [search, setSearch] = useState("");
+export function GuestList({ spieltagGuests, showOnlyNew, onSelectGuest }: GuestListProps) {
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 50;
 
-  const filtered = guests.filter((g) => {
-    const q = search.toLowerCase();
-    return (
-      g.firstName.toLowerCase().includes(q) ||
-      g.lastName.toLowerCase().includes(q) ||
-      g.idNumber.toLowerCase().includes(q)
-    );
+  const { data, isLoading } = useQuery<PaginatedGuests>({
+    queryKey: ["/api/guests", "list", page],
+    queryFn: async () => {
+      const res = await fetch(`/api/guests?page=${page}&limit=${PAGE_SIZE}`);
+      if (!res.ok) throw new Error("Failed to fetch guests");
+      return res.json();
+    },
+    enabled: !showOnlyNew,
   });
 
-  if (isLoading) {
+  const displayGuests = showOnlyNew ? (spieltagGuests || []) : (data?.guests || []);
+  const totalPages = showOnlyNew ? 1 : (data?.totalPages || 1);
+  const total = showOnlyNew ? (spieltagGuests?.length || 0) : (data?.total || 0);
+  const loading = showOnlyNew ? false : isLoading;
+
+  if (loading) {
     return (
       <div className="space-y-4">
         {[1, 2, 3, 4].map((i) => (
@@ -45,29 +61,51 @@ export function GuestList({ guests, isLoading, onSelectGuest }: GuestListProps) 
 
   return (
     <div className="space-y-4">
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Gäste suchen (Name, Ausweisnummer)..."
-          className="pl-11 bg-white border border-gray-300 text-gray-900 placeholder:text-gray-400 focus:border-amber-500 focus:ring-amber-500/20 h-12 rounded-xl"
-          data-testid="input-search-guests"
-        />
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-gray-500" data-testid="text-guest-count">
+          {total} Gäste {showOnlyNew ? "(Spieltag)" : "gesamt"}
+        </p>
+        {!showOnlyNew && totalPages > 1 && (
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              className="h-8 px-2"
+              data-testid="button-prev-page"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            <span className="text-sm text-gray-600" data-testid="text-page-info">
+              Seite {page} von {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              className="h-8 px-2"
+              data-testid="button-next-page"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+          </div>
+        )}
       </div>
 
-      {filtered.length === 0 ? (
+      {displayGuests.length === 0 ? (
         <div className="text-center py-16">
           <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-4">
             <Users className="w-8 h-8 text-gray-400" />
           </div>
           <p className="text-gray-400 text-sm">
-            {search ? "Keine Gäste gefunden" : "Noch keine Gäste registriert"}
+            {showOnlyNew ? "Keine neuen Gäste diesen Spieltag" : "Noch keine Gäste registriert"}
           </p>
         </div>
       ) : (
         <div className="space-y-2">
-          {filtered.map((guest) => (
+          {displayGuests.map((guest) => (
             <button
               key={guest.id}
               onClick={() => onSelectGuest(guest.id)}
@@ -96,9 +134,9 @@ export function GuestList({ guests, isLoading, onSelectGuest }: GuestListProps) 
                       <p className="text-xs text-gray-500">
                         {guest.idType}: {guest.idNumber}
                       </p>
-                      {guest.nationality && (
+                      {guest.addressCity && (
                         <p className="text-xs text-gray-400">
-                          {guest.nationality}
+                          {guest.addressCity}
                         </p>
                       )}
                     </div>
@@ -121,6 +159,36 @@ export function GuestList({ guests, isLoading, onSelectGuest }: GuestListProps) 
               </div>
             </button>
           ))}
+        </div>
+      )}
+
+      {!showOnlyNew && totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2 pt-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page <= 1}
+            className="h-8 px-3"
+            data-testid="button-prev-page-bottom"
+          >
+            <ChevronLeft className="w-4 h-4 mr-1" />
+            Zurück
+          </Button>
+          <span className="text-sm text-gray-600">
+            Seite {page} von {totalPages}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page >= totalPages}
+            className="h-8 px-3"
+            data-testid="button-next-page-bottom"
+          >
+            Weiter
+            <ChevronRight className="w-4 h-4 ml-1" />
+          </Button>
         </div>
       )}
     </div>

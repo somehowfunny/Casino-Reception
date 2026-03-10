@@ -48,7 +48,12 @@ export default function GuestPage() {
   const [entryNotes, setEntryNotes] = useState("");
 
   const { data: guest, isLoading: guestLoading } = useQuery<Guest>({
-    queryKey: ["/api/guests", guestId],
+    queryKey: ["/api/guests", "detail", guestId],
+    queryFn: async () => {
+      const res = await fetch(`/api/guests/${guestId}`);
+      if (!res.ok) throw new Error("Gast nicht gefunden");
+      return res.json();
+    },
   });
 
   const { data: guestEntries = [], isLoading: entriesLoading } = useQuery<Entry[]>({

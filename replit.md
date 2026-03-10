@@ -1,7 +1,7 @@
 # Casino Rezeption (Reception System)
 
 ## Overview
-A casino reception management system for checking in guests, managing player cards, KYC verification, tracking entries, and managing guest preferences. Uses a clean white theme with amber accents.
+A casino reception management system for checking in guests, managing player cards, KYC verification, tracking entries, and managing guest preferences. Uses a clean white theme with amber accents. Database seeded with ~10,000 dummy guests and ~31,000 entries.
 
 ## Tech Stack
 - **Frontend**: React + TypeScript, Tailwind CSS, shadcn/ui, Wouter routing, TanStack Query
@@ -14,10 +14,11 @@ A casino reception management system for checking in guests, managing player car
 - `server/db.ts` - PostgreSQL connection pool
 - `server/storage.ts` - Storage interface with DatabaseStorage implementation + Spieltag logic
 - `server/routes.ts` - REST API endpoints
-- `server/seed.ts` - Sample data seeding
+- `server/seed.ts` - Bulk seeding (~10,000 guests, ~30,000 entries)
 - `client/src/lib/spieltag.ts` - Spieltag date logic (06:00 - 05:59:59 next day)
 - `client/src/pages/reception.tsx` - Main reception page with tabs (default: Neuer Gast)
 - `client/src/pages/guest-page.tsx` - Full guest detail page with history (route: /guest/:id)
+- `client/src/components/global-search.tsx` - Global search overlay (Ctrl+K, always available)
 - `client/src/components/` - Reusable UI components (guest-form, guest-list, entry-log, stats-cards)
 
 ## Database Tables
@@ -30,21 +31,25 @@ A casino reception management system for checking in guests, managing player car
 - **Stats**: Dashboard shows Spieltag-based new guests and new player cards, not totals
 - **Preferences**: 4 categories (Getränk, Essen, Spiel, Sonstiges), configurable via Backoffice tab
 - **Ticket**: "Ticket Ausgegeben" replaces "Bestätigen" for ticket confirmation
+- **Global Search**: Fixed search button (top-right), opens overlay on click or Ctrl+K, searches name/ID/email/city/mobile, min 2 chars
+- **Pagination**: Guest list paginated (50 per page), entries limited to 200, entries include joined guest names
 
 ## API Endpoints
-- `GET /api/guests` - List all guests
+- `GET /api/guests?page=1&limit=50` - Paginated guest list (returns {guests, total, page, totalPages})
+- `GET /api/guests/count` - Guest counts (total, blocked)
 - `GET /api/guests/spieltag` - New guests this Spieltag
 - `GET /api/guests/new-cards` - New player cards this Spieltag
-- `GET /api/guests/search?q=` - Search guests
+- `GET /api/guests/search?q=` - Search guests (name, ID, email, city, mobile), limit 50
+- `GET /api/guests/blocked` - All blocked guests
 - `GET /api/guests/:id` - Get single guest
 - `POST /api/guests` - Register new guest (auto-sets playerCardIssuedAt)
 - `PATCH /api/guests/:id` - Update guest
-- `GET /api/entries` - List all entries
-- `GET /api/entries/spieltag` - Spieltag entries
+- `GET /api/entries` - Recent entries with guest names (limit 200)
+- `GET /api/entries/spieltag` - Spieltag entries with guest names
 - `GET /api/entries/guest/:guestId` - Guest's entries
 - `POST /api/entries` - Create entry (checks blocked)
 - `PATCH /api/entries/:id` - Update entry (ticket confirmation)
 - `GET /api/preferences` - All preference options
 - `GET /api/preferences/:category` - Options by category
-- `POST /api/preferences` - Create preference option
+- `POST /api/preferences` - Create preference option (category 1-4 validated)
 - `DELETE /api/preferences/:id` - Delete preference option
