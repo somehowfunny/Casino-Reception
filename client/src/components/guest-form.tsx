@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2, UserPlus } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 
 const PHONE_PREFIXES = [
   { code: "+49", country: "DE" },
@@ -45,36 +46,38 @@ const PHONE_PREFIXES = [
   { code: "+7", country: "RU" },
 ];
 
-const guestFormSchema = z.object({
-  firstName: z.string().min(1, "Vorname ist erforderlich"),
-  lastName: z.string().min(1, "Nachname ist erforderlich"),
-  dateOfBirth: z.string().min(1, "Geburtsdatum ist erforderlich"),
-  nationality: z.string().optional().nullable(),
-  idType: z.string().min(1, "Ausweisart ist erforderlich"),
-  idNumber: z.string().min(1, "Ausweisnummer ist erforderlich"),
-  address: z.string().optional().nullable(),
-  addressCity: z.string().optional().nullable(),
-  addressPostalCode: z.string().optional().nullable(),
-  addressCountry: z.string().optional().nullable(),
-  mobilePrefix: z.string().optional().nullable(),
-  mobileNumber: z.string().optional().nullable(),
-  phonePrefix: z.string().optional().nullable(),
-  phoneNumber: z.string().optional().nullable(),
-  email1: z.string().optional().nullable(),
-  email2: z.string().optional().nullable(),
-  preference1: z.string().optional().nullable(),
-  preference2: z.string().optional().nullable(),
-  preference3: z.string().optional().nullable(),
-  preference4: z.string().optional().nullable(),
-  hasPlayerCard: z.boolean().default(false),
-  playerLevel: z.string().optional().nullable(),
-  notes: z.string().optional().nullable(),
-});
+type GuestFormData = z.infer<ReturnType<typeof createSchema>>;
 
-type GuestFormData = z.infer<typeof guestFormSchema>;
+function createSchema(t: (key: any) => string) {
+  return z.object({
+    firstName: z.string().min(1, t("valFirstName")),
+    lastName: z.string().min(1, t("valLastName")),
+    dateOfBirth: z.string().min(1, t("valDob")),
+    nationality: z.string().optional().nullable(),
+    idType: z.string().min(1, t("valIdType")),
+    idNumber: z.string().min(1, t("valIdNumber")),
+    address: z.string().optional().nullable(),
+    addressCity: z.string().optional().nullable(),
+    addressPostalCode: z.string().optional().nullable(),
+    addressCountry: z.string().optional().nullable(),
+    mobilePrefix: z.string().optional().nullable(),
+    mobileNumber: z.string().optional().nullable(),
+    phonePrefix: z.string().optional().nullable(),
+    phoneNumber: z.string().optional().nullable(),
+    email1: z.string().optional().nullable(),
+    email2: z.string().optional().nullable(),
+    preference1: z.string().optional().nullable(),
+    preference2: z.string().optional().nullable(),
+    preference3: z.string().optional().nullable(),
+    preference4: z.string().optional().nullable(),
+    hasPlayerCard: z.boolean().default(false),
+    playerLevel: z.string().optional().nullable(),
+    notes: z.string().optional().nullable(),
+  });
+}
 
 interface GuestFormProps {
-  onSubmit: (data: GuestFormData) => void;
+  onSubmit: (data: any) => void;
   isPending: boolean;
 }
 
@@ -86,8 +89,11 @@ const labelClass = "text-gray-700 text-sm font-medium";
 const sectionClass = "border border-gray-300 rounded-xl p-5 bg-gray-50/50 space-y-4";
 
 export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
+  const { t } = useI18n();
+  const schema = createSchema(t);
+
   const form = useForm<GuestFormData>({
-    resolver: zodResolver(guestFormSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       firstName: "",
       lastName: "",
@@ -127,14 +133,14 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <div>
-          <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">Pflichtfelder</h3>
+          <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">{t("sectionRequired")}</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="firstName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={labelClass}>Vorname *</FormLabel>
+                  <FormLabel className={labelClass}>{t("firstName")} *</FormLabel>
                   <FormControl>
                     <Input {...field} placeholder="Max" className={inputClass} data-testid="input-first-name" />
                   </FormControl>
@@ -147,7 +153,7 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
               name="lastName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={labelClass}>Nachname *</FormLabel>
+                  <FormLabel className={labelClass}>{t("lastName")} *</FormLabel>
                   <FormControl>
                     <Input {...field} placeholder="Müller" className={inputClass} data-testid="input-last-name" />
                   </FormControl>
@@ -160,7 +166,7 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
               name="dateOfBirth"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={labelClass}>Geburtsdatum *</FormLabel>
+                  <FormLabel className={labelClass}>{t("dateOfBirth")} *</FormLabel>
                   <FormControl>
                     <Input {...field} type="date" className={inputClass} data-testid="input-dob" />
                   </FormControl>
@@ -173,7 +179,7 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
               name="nationality"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={labelClass}>Nationalität</FormLabel>
+                  <FormLabel className={labelClass}>{t("nationality")}</FormLabel>
                   <FormControl>
                     <Input {...field} value={field.value || ""} placeholder="Deutsch" className={inputClass} data-testid="input-nationality" />
                   </FormControl>
@@ -186,17 +192,17 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
               name="idType"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={labelClass}>Ausweisart *</FormLabel>
+                  <FormLabel className={labelClass}>{t("idType")} *</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger className={selectTriggerClass} data-testid="select-id-type">
-                        <SelectValue placeholder="Ausweis wählen" />
+                        <SelectValue placeholder={t("selectId")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className={selectContentClass}>
-                      <SelectItem value="Personalausweis" className={selectItemClass}>Personalausweis</SelectItem>
-                      <SelectItem value="Reisepass" className={selectItemClass}>Reisepass</SelectItem>
-                      <SelectItem value="Führerschein" className={selectItemClass}>Führerschein</SelectItem>
+                      <SelectItem value="Personalausweis" className={selectItemClass}>{t("personalId")}</SelectItem>
+                      <SelectItem value="Reisepass" className={selectItemClass}>{t("passport")}</SelectItem>
+                      <SelectItem value="Führerschein" className={selectItemClass}>{t("driversLicense")}</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -208,7 +214,7 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
               name="idNumber"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={labelClass}>Ausweisnummer *</FormLabel>
+                  <FormLabel className={labelClass}>{t("idNumber")} *</FormLabel>
                   <FormControl>
                     <Input {...field} placeholder="T220001293" className={inputClass} data-testid="input-id-number" />
                   </FormControl>
@@ -220,7 +226,7 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
         </div>
 
         <div className={sectionClass}>
-          <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Adresse</h3>
+          <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">{t("sectionAddress")}</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
               <FormField
@@ -228,7 +234,7 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
                 name="address"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className={labelClass}>Straße & Hausnummer</FormLabel>
+                    <FormLabel className={labelClass}>{t("street")}</FormLabel>
                     <FormControl>
                       <Input {...field} value={field.value || ""} placeholder="Hauptstraße 42" className={inputClass} data-testid="input-address" />
                     </FormControl>
@@ -241,7 +247,7 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
               name="addressPostalCode"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={labelClass}>PLZ</FormLabel>
+                  <FormLabel className={labelClass}>{t("postalCode")}</FormLabel>
                   <FormControl>
                     <Input {...field} value={field.value || ""} placeholder="10115" className={inputClass} data-testid="input-postal-code" />
                   </FormControl>
@@ -253,7 +259,7 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
               name="addressCity"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={labelClass}>Stadt</FormLabel>
+                  <FormLabel className={labelClass}>{t("city")}</FormLabel>
                   <FormControl>
                     <Input {...field} value={field.value || ""} placeholder="Berlin" className={inputClass} data-testid="input-city" />
                   </FormControl>
@@ -265,11 +271,11 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
               name="addressCountry"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={labelClass}>Land</FormLabel>
+                  <FormLabel className={labelClass}>{t("country")}</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value || undefined}>
                     <FormControl>
                       <SelectTrigger className={selectTriggerClass} data-testid="select-country">
-                        <SelectValue placeholder="Land wählen" />
+                        <SelectValue placeholder={t("selectCountry")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className={selectContentClass}>
@@ -300,14 +306,14 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
         </div>
 
         <div className={sectionClass}>
-          <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Kontaktdaten</h3>
+          <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">{t("sectionContact")}</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
               control={form.control}
               name="mobileNumber"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={labelClass}>Mobilnummer</FormLabel>
+                  <FormLabel className={labelClass}>{t("mobile")}</FormLabel>
                   <div className="flex gap-2">
                     <FormField
                       control={form.control}
@@ -339,7 +345,7 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
               name="phoneNumber"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={labelClass}>Telefonnummer</FormLabel>
+                  <FormLabel className={labelClass}>{t("phone")}</FormLabel>
                   <div className="flex gap-2">
                     <FormField
                       control={form.control}
@@ -371,7 +377,7 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
               name="email1"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={labelClass}>E-Mail Adresse 1</FormLabel>
+                  <FormLabel className={labelClass}>{t("email1")}</FormLabel>
                   <FormControl>
                     <Input {...field} value={field.value || ""} type="email" placeholder="max@email.de" className={inputClass} data-testid="input-email1" />
                   </FormControl>
@@ -383,7 +389,7 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
               name="email2"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={labelClass}>E-Mail Adresse 2</FormLabel>
+                  <FormLabel className={labelClass}>{t("email2")}</FormLabel>
                   <FormControl>
                     <Input {...field} value={field.value || ""} type="email" placeholder="max@business.de" className={inputClass} data-testid="input-email2" />
                   </FormControl>
@@ -394,13 +400,13 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
         </div>
 
         <div className={sectionClass}>
-          <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Präferenzen</h3>
+          <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">{t("sectionPreferences")}</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[
-              { name: "preference1" as const, label: "Präferenz 1 – Getränk", cat: 1 },
-              { name: "preference2" as const, label: "Präferenz 2 – Essen", cat: 2 },
-              { name: "preference3" as const, label: "Präferenz 3 – Spiel", cat: 3 },
-              { name: "preference4" as const, label: "Präferenz 4 – Sonstiges", cat: 4 },
+              { name: "preference1" as const, label: t("pref1"), cat: 1 },
+              { name: "preference2" as const, label: t("pref2"), cat: 2 },
+              { name: "preference3" as const, label: t("pref3"), cat: 3 },
+              { name: "preference4" as const, label: t("pref4"), cat: 4 },
             ].map((pref) => {
               const options = getPrefOptions(pref.cat);
               return (
@@ -415,7 +421,7 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
                         <Select onValueChange={field.onChange} value={field.value || undefined}>
                           <FormControl>
                             <SelectTrigger className={selectTriggerClass} data-testid={`select-${pref.name}`}>
-                              <SelectValue placeholder="Auswählen..." />
+                              <SelectValue placeholder={t("selectOption")} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent className={selectContentClass}>
@@ -428,7 +434,7 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
                         </Select>
                       ) : (
                         <FormControl>
-                          <Input {...field} value={field.value || ""} placeholder="Freitext..." className={inputClass} data-testid={`input-${pref.name}`} />
+                          <Input {...field} value={field.value || ""} placeholder={t("freeText")} className={inputClass} data-testid={`input-${pref.name}`} />
                         </FormControl>
                       )}
                     </FormItem>
@@ -440,13 +446,13 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
         </div>
 
         <div className={sectionClass}>
-          <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Spielerkarte</h3>
+          <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">{t("sectionPlayerCard")}</h3>
           <FormField
             control={form.control}
             name="hasPlayerCard"
             render={({ field }) => (
               <FormItem className="flex items-center justify-between">
-                <FormLabel className={labelClass}>Spielerkarte vorhanden</FormLabel>
+                <FormLabel className={labelClass}>{t("hasPlayerCard")}</FormLabel>
                 <FormControl>
                   <Switch
                     checked={field.value}
@@ -465,11 +471,11 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
               name="playerLevel"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={labelClass}>Spielerlevel</FormLabel>
+                  <FormLabel className={labelClass}>{t("playerLevel")}</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value || undefined}>
                     <FormControl>
                       <SelectTrigger className={selectTriggerClass} data-testid="select-player-level">
-                        <SelectValue placeholder="Level wählen" />
+                        <SelectValue placeholder={t("selectLevel")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className={selectContentClass}>
@@ -491,12 +497,12 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
           name="notes"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className={labelClass}>Notizen</FormLabel>
+              <FormLabel className={labelClass}>{t("notes")}</FormLabel>
               <FormControl>
                 <Textarea
                   {...field}
                   value={field.value || ""}
-                  placeholder="Zusätzliche Informationen zum Gast..."
+                  placeholder={t("notesPlaceholder")}
                   className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-amber-500 focus:ring-amber-500/20 min-h-[80px] resize-none rounded-lg"
                   data-testid="textarea-notes"
                 />
@@ -517,7 +523,7 @@ export function GuestForm({ onSubmit, isPending }: GuestFormProps) {
           ) : (
             <UserPlus className="w-4 h-4 mr-2" />
           )}
-          {isPending ? "Wird gespeichert..." : "Gast registrieren"}
+          {isPending ? t("saving") : t("submitGuest")}
         </Button>
       </form>
     </Form>

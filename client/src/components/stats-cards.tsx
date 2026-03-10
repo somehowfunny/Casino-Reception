@@ -1,5 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, LogIn, ShieldAlert, CreditCard } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 
 interface StatsCardsProps {
   newGuestsSpieltag: number;
@@ -11,10 +12,12 @@ interface StatsCardsProps {
 }
 
 export function StatsCards({ newGuestsSpieltag, spieltagEntries, blockedGuests, newCardsSpieltag, isLoading, onStatClick }: StatsCardsProps) {
+  const { t } = useI18n();
+
   const stats = [
     {
       key: "neue-gäste",
-      label: "Neue Gäste (Spieltag)",
+      label: t("statNewGuests"),
       value: newGuestsSpieltag,
       icon: Users,
       bg: "bg-blue-50",
@@ -26,7 +29,7 @@ export function StatsCards({ newGuestsSpieltag, spieltagEntries, blockedGuests, 
     },
     {
       key: "eintritte",
-      label: "Eintritte heute",
+      label: t("statEntries"),
       value: spieltagEntries,
       icon: LogIn,
       bg: "bg-emerald-50",
@@ -38,7 +41,7 @@ export function StatsCards({ newGuestsSpieltag, spieltagEntries, blockedGuests, 
     },
     {
       key: "gesperrt",
-      label: "Gesperrte Gäste",
+      label: t("statBlocked"),
       value: blockedGuests,
       icon: ShieldAlert,
       bg: "bg-red-50",
@@ -50,7 +53,7 @@ export function StatsCards({ newGuestsSpieltag, spieltagEntries, blockedGuests, 
     },
     {
       key: "neue-karten",
-      label: "Spielerkarten neu (Spieltag)",
+      label: t("statNewCards"),
       value: newCardsSpieltag,
       icon: CreditCard,
       bg: "bg-amber-50",
@@ -88,7 +91,7 @@ export function StatsCards({ newGuestsSpieltag, spieltagEntries, blockedGuests, 
               <p className={`text-3xl font-bold tracking-tight ${stat.valueColor}`}>{stat.value}</p>
               <p className="text-sm text-gray-500 mt-1">{stat.label}</p>
               {stat.clickable && (
-                <p className="text-xs text-blue-500 mt-2 font-medium">Klicken für Details →</p>
+                <p className="text-xs text-blue-500 mt-2 font-medium">{t("clickForDetails")}</p>
               )}
             </>
           )}

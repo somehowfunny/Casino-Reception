@@ -7,7 +7,7 @@ A casino reception management system for checking in guests, managing player car
 - **Frontend**: React + TypeScript, Tailwind CSS, shadcn/ui, Wouter routing, TanStack Query
 - **Backend**: Express.js, Node.js
 - **Database**: PostgreSQL with Drizzle ORM
-- **Language**: German (de-DE)
+- **Language**: Bilingual DE/EN with toggle (i18n via `client/src/lib/i18n.tsx`)
 
 ## Architecture
 - `shared/schema.ts` - Database schemas (guests, entries, preferenceOptions) and Zod validation
@@ -19,6 +19,8 @@ A casino reception management system for checking in guests, managing player car
 - `client/src/pages/reception.tsx` - Main reception page with tabs (default: Neuer Gast)
 - `client/src/pages/guest-page.tsx` - Full guest detail page with history (route: /guest/:id)
 - `client/src/components/global-search.tsx` - Global search overlay (Ctrl+K, always available)
+- `client/src/lib/i18n.tsx` - I18n context provider with DE/EN translations, persists to localStorage
+- `client/src/components/language-toggle.tsx` - Globe button to switch DE/EN (shows in header)
 - `client/src/components/` - Reusable UI components (guest-form, guest-list, entry-log, stats-cards)
 
 ## Database Tables

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ShieldAlert, CreditCard, ChevronRight, ChevronLeft, Users } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 
 interface PaginatedGuests {
   guests: Guest[];
@@ -33,6 +34,7 @@ function getLevelColor(level: string | null | undefined) {
 export function GuestList({ spieltagGuests, showOnlyNew, onSelectGuest }: GuestListProps) {
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 50;
+  const { t } = useI18n();
 
   const { data, isLoading } = useQuery<PaginatedGuests>({
     queryKey: ["/api/guests", "list", page],
@@ -63,7 +65,7 @@ export function GuestList({ spieltagGuests, showOnlyNew, onSelectGuest }: GuestL
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-gray-500" data-testid="text-guest-count">
-          {total} Gäste {showOnlyNew ? "(Spieltag)" : "gesamt"}
+          {total} {t("guestsTotal")} {showOnlyNew ? t("guestsSpieltag") : ""}
         </p>
         {!showOnlyNew && totalPages > 1 && (
           <div className="flex items-center gap-2">
@@ -78,7 +80,7 @@ export function GuestList({ spieltagGuests, showOnlyNew, onSelectGuest }: GuestL
               <ChevronLeft className="w-4 h-4" />
             </Button>
             <span className="text-sm text-gray-600" data-testid="text-page-info">
-              Seite {page} von {totalPages}
+              {t("page")} {page} {t("of")} {totalPages}
             </span>
             <Button
               variant="outline"
@@ -100,7 +102,7 @@ export function GuestList({ spieltagGuests, showOnlyNew, onSelectGuest }: GuestL
             <Users className="w-8 h-8 text-gray-400" />
           </div>
           <p className="text-gray-400 text-sm">
-            {showOnlyNew ? "Keine neuen Gäste diesen Spieltag" : "Noch keine Gäste registriert"}
+            {showOnlyNew ? t("noNewGuestsSpieltag") : t("noGuestsRegistered")}
           </p>
         </div>
       ) : (
@@ -151,7 +153,7 @@ export function GuestList({ spieltagGuests, showOnlyNew, onSelectGuest }: GuestL
                   )}
                   {guest.blocked && (
                     <Badge variant="outline" className="bg-red-50 text-red-600 border-red-200 text-xs">
-                      Gesperrt
+                      {t("blocked")}
                     </Badge>
                   )}
                   <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-amber-600 transition-colors" />
@@ -173,10 +175,10 @@ export function GuestList({ spieltagGuests, showOnlyNew, onSelectGuest }: GuestL
             data-testid="button-prev-page-bottom"
           >
             <ChevronLeft className="w-4 h-4 mr-1" />
-            Zurück
+            {t("back")}
           </Button>
           <span className="text-sm text-gray-600">
-            Seite {page} von {totalPages}
+            {t("page")} {page} {t("of")} {totalPages}
           </span>
           <Button
             variant="outline"
@@ -186,7 +188,7 @@ export function GuestList({ spieltagGuests, showOnlyNew, onSelectGuest }: GuestL
             className="h-8 px-3"
             data-testid="button-next-page-bottom"
           >
-            Weiter
+            {t("next")}
             <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
         </div>

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Check, Ticket, ClipboardList } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 
 interface EntryWithGuest extends Entry {
   guestFirstName?: string;
@@ -17,6 +18,9 @@ interface EntryLogProps {
 }
 
 export function EntryLog({ entries, onConfirmTicket, compact, isLoading }: EntryLogProps) {
+  const { t, lang } = useI18n();
+  const locale = lang === "de" ? "de-DE" : "en-US";
+
   if (isLoading) {
     return (
       <div className="space-y-3">
@@ -33,7 +37,7 @@ export function EntryLog({ entries, onConfirmTicket, compact, isLoading }: Entry
         <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-3">
           <ClipboardList className="w-7 h-7 text-gray-400" />
         </div>
-        <p className="text-gray-400 text-sm">Keine Eintritte vorhanden</p>
+        <p className="text-gray-400 text-sm">{t("noEntries")}</p>
       </div>
     );
   }
@@ -58,7 +62,7 @@ export function EntryLog({ entries, onConfirmTicket, compact, isLoading }: Entry
               <p className="text-sm font-medium text-gray-900">
                 {entry.guestFirstName && entry.guestLastName
                   ? `${entry.guestFirstName} ${entry.guestLastName}`
-                  : `Gast #${entry.guestId}`}
+                  : `${lang === "de" ? "Gast" : "Guest"} #${entry.guestId}`}
               </p>
               <div className="flex items-center gap-2 mt-0.5">
                 {entry.ticketNumber && (
@@ -66,12 +70,12 @@ export function EntryLog({ entries, onConfirmTicket, compact, isLoading }: Entry
                 )}
                 {!compact && entry.entryTime && (
                   <span className="text-xs text-gray-400">
-                    {new Date(entry.entryTime).toLocaleString("de-DE")}
+                    {new Date(entry.entryTime).toLocaleString(locale)}
                   </span>
                 )}
                 {compact && entry.entryTime && (
                   <span className="text-xs text-gray-400">
-                    {new Date(entry.entryTime).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}
+                    {new Date(entry.entryTime).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
                   </span>
                 )}
               </div>
@@ -84,7 +88,7 @@ export function EntryLog({ entries, onConfirmTicket, compact, isLoading }: Entry
             {entry.ticketConfirmed ? (
               <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs">
                 <Check className="w-3 h-3 mr-1" />
-                Ticket Ausgegeben
+                {t("ticketIssued")}
               </Badge>
             ) : (
               <Button
@@ -94,7 +98,7 @@ export function EntryLog({ entries, onConfirmTicket, compact, isLoading }: Entry
                 data-testid={`button-confirm-ticket-${entry.id}`}
               >
                 <Check className="w-3 h-3 mr-1" />
-                Ticket Ausgegeben
+                {t("ticketIssued")}
               </Button>
             )}
           </div>

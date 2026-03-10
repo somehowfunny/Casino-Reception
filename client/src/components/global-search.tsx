@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import type { Guest } from "@shared/schema";
 import { Search, X, User, ShieldAlert, CreditCard, ChevronRight } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 
 export function GlobalSearch() {
   const [open, setOpen] = useState(false);
@@ -11,6 +12,8 @@ export function GlobalSearch() {
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const debouncedQuery = useDebounce(query, 300);
+  const { t, lang } = useI18n();
+  const locale = lang === "de" ? "de-DE" : "en-US";
 
   const { data: results = [], isLoading } = useQuery<Guest[]>({
     queryKey: ["/api/guests/search", debouncedQuery],
@@ -65,14 +68,14 @@ export function GlobalSearch() {
 
   if (!open) {
     return (
-      <div className="fixed top-3 right-6 z-[90]">
+      <div className="fixed top-3 right-6 z-40 pointer-events-auto">
         <button
           onClick={() => setOpen(true)}
           className="flex items-center gap-2 px-3 py-2 bg-white hover:bg-gray-50 border border-gray-300 rounded-xl text-sm text-gray-500 transition-colors shadow-sm min-w-[220px]"
           data-testid="button-global-search"
         >
           <Search className="w-4 h-4 text-amber-600" />
-          <span>Gast suchen...</span>
+          <span>{t("searchPlaceholder")}</span>
           <kbd className="ml-auto text-xs bg-gray-100 border border-gray-200 rounded px-1.5 py-0.5 text-gray-400 font-mono">
             Ctrl+K
           </kbd>
@@ -97,7 +100,7 @@ export function GlobalSearch() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Name, Ausweisnr., E-Mail, Stadt oder Mobilnummer..."
+              placeholder={t("searchInputPlaceholder")}
               className="flex-1 text-base text-gray-900 placeholder:text-gray-400 outline-none bg-transparent"
               data-testid="input-global-search"
             />
@@ -113,20 +116,20 @@ export function GlobalSearch() {
           <div className="max-h-[400px] overflow-y-auto">
             {query.length < 2 ? (
               <div className="px-5 py-8 text-center text-sm text-gray-400">
-                Mindestens 2 Zeichen eingeben
+                {t("searchMinChars")}
               </div>
             ) : isLoading ? (
               <div className="px-5 py-8 text-center text-sm text-gray-400">
-                Suche läuft...
+                {t("searching")}
               </div>
             ) : results.length === 0 ? (
               <div className="px-5 py-8 text-center text-sm text-gray-400">
-                Keine Ergebnisse für "{debouncedQuery}"
+                {t("noResults")} "{debouncedQuery}"
               </div>
             ) : (
               <div className="py-2">
                 <div className="px-4 py-1.5 text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  {results.length}{results.length === 50 ? "+" : ""} Ergebnis{results.length !== 1 ? "se" : ""}
+                  {results.length}{results.length === 50 ? "+" : ""} {results.length !== 1 ? t("resultsPlural") : t("results")}
                 </div>
                 {results.map((guest) => (
                   <button
@@ -146,7 +149,7 @@ export function GlobalSearch() {
                         {guest.blocked && (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-xs font-medium">
                             <ShieldAlert className="w-3 h-3" />
-                            Gesperrt
+                            {t("blocked")}
                           </span>
                         )}
                         {guest.hasPlayerCard && guest.playerLevel && (
@@ -158,7 +161,7 @@ export function GlobalSearch() {
                       </div>
                       <p className="text-xs text-gray-500 truncate">
                         {[
-                          guest.dateOfBirth ? new Date(guest.dateOfBirth + "T00:00:00").toLocaleDateString("de-DE") : null,
+                          guest.dateOfBirth ? new Date(guest.dateOfBirth + "T00:00:00").toLocaleDateString(locale) : null,
                           guest.addressCity,
                           guest.idNumber,
                         ].filter(Boolean).join(" · ")}
@@ -172,8 +175,8 @@ export function GlobalSearch() {
           </div>
 
           <div className="px-4 py-2.5 border-t border-gray-100 flex items-center gap-4 text-xs text-gray-400">
-            <span><kbd className="bg-gray-100 border border-gray-200 rounded px-1 py-0.5 font-mono text-[10px]">ESC</kbd> Schließen</span>
-            <span><kbd className="bg-gray-100 border border-gray-200 rounded px-1 py-0.5 font-mono text-[10px]">↵</kbd> Auswählen</span>
+            <span><kbd className="bg-gray-100 border border-gray-200 rounded px-1 py-0.5 font-mono text-[10px]">ESC</kbd> {t("closeSearch")}</span>
+            <span><kbd className="bg-gray-100 border border-gray-200 rounded px-1 py-0.5 font-mono text-[10px]">↵</kbd> {t("selectResult")}</span>
           </div>
         </div>
       </div>

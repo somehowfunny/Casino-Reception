@@ -7,6 +7,8 @@ import { GuestForm } from "@/components/guest-form";
 import { GuestList } from "@/components/guest-list";
 import { EntryLog } from "@/components/entry-log";
 import { StatsCards } from "@/components/stats-cards";
+import { LanguageToggle } from "@/components/language-toggle";
+import { useI18n } from "@/lib/i18n";
 import { useLocation } from "wouter";
 import {
   Tabs,
@@ -20,6 +22,8 @@ export default function Reception() {
   const [activeTab, setActiveTab] = useState("register");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { t, lang } = useI18n();
+  const locale = lang === "de" ? "de-DE" : "en-US";
 
   const { data: allEntries = [], isLoading: entriesLoading } = useQuery<any[]>({
     queryKey: ["/api/entries"],
@@ -55,10 +59,10 @@ export default function Reception() {
       queryClient.invalidateQueries({ queryKey: ["/api/guests/spieltag"] });
       queryClient.invalidateQueries({ queryKey: ["/api/guests/new-cards"] });
       queryClient.invalidateQueries({ queryKey: ["/api/guests/count"] });
-      toast({ title: "Erfolg", description: "Gast wurde erfolgreich registriert." });
+      toast({ title: t("successTitle"), description: t("guestRegistered") });
     },
     onError: (error: Error) => {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+      toast({ title: t("errorTitle"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -70,7 +74,7 @@ export default function Reception() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/entries"] });
       queryClient.invalidateQueries({ queryKey: ["/api/entries/spieltag"] });
-      toast({ title: "Ticket ausgegeben", description: "Das Ticket wurde erfolgreich ausgegeben." });
+      toast({ title: t("ticketIssuedToast"), description: t("ticketIssuedDesc") });
     },
   });
 
@@ -86,17 +90,17 @@ export default function Reception() {
             </div>
             <div>
               <h1 className="text-xl font-bold text-gray-900 tracking-tight" data-testid="text-app-title">
-                Casino Rezeption
+                {t("appTitle")}
               </h1>
               <p className="text-xs text-amber-600 font-medium tracking-wider uppercase">
-                Empfangssystem
+                {t("appSubtitle")}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <div className="text-right">
               <p className="text-sm text-gray-500" data-testid="text-date">
-                {new Date().toLocaleDateString("de-DE", {
+                {new Date().toLocaleDateString(locale, {
                   weekday: "long",
                   year: "numeric",
                   month: "long",
@@ -104,9 +108,10 @@ export default function Reception() {
                 })}
               </p>
               <p className="text-xs text-amber-600" data-testid="text-entry-count">
-                {spieltagEntries.length} Eintritte (Spieltag)
+                {spieltagEntries.length} {t("entriesSpieltag")}
               </p>
             </div>
+            <LanguageToggle />
             <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           </div>
         </div>
@@ -121,7 +126,7 @@ export default function Reception() {
               data-testid="tab-register"
             >
               <UserPlus className="w-4 h-4 mr-2" />
-              Neuer Gast
+              {t("tabRegister")}
             </TabsTrigger>
             <TabsTrigger
               value="dashboard"
@@ -129,7 +134,7 @@ export default function Reception() {
               data-testid="tab-dashboard"
             >
               <LayoutDashboard className="w-4 h-4 mr-2" />
-              Übersicht
+              {t("tabDashboard")}
             </TabsTrigger>
             <TabsTrigger
               value="guests"
@@ -137,7 +142,7 @@ export default function Reception() {
               data-testid="tab-guests"
             >
               <Users className="w-4 h-4 mr-2" />
-              Gästeliste
+              {t("tabGuests")}
             </TabsTrigger>
             <TabsTrigger
               value="entries"
@@ -145,7 +150,7 @@ export default function Reception() {
               data-testid="tab-entries"
             >
               <ClipboardList className="w-4 h-4 mr-2" />
-              Eintritte
+              {t("tabEntries")}
             </TabsTrigger>
             <TabsTrigger
               value="backoffice"
@@ -153,7 +158,7 @@ export default function Reception() {
               data-testid="tab-backoffice"
             >
               <Settings className="w-4 h-4 mr-2" />
-              Backoffice
+              {t("tabBackoffice")}
             </TabsTrigger>
           </TabsList>
 
@@ -161,8 +166,8 @@ export default function Reception() {
             <div className="max-w-3xl mx-auto">
               <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-sm">
                 <div className="mb-6">
-                  <h2 className="text-2xl font-bold text-gray-900">Neuen Gast registrieren</h2>
-                  <p className="text-gray-500 mt-1">Erfassen Sie die Daten des neuen Gastes</p>
+                  <h2 className="text-2xl font-bold text-gray-900">{t("registerTitle")}</h2>
+                  <p className="text-gray-500 mt-1">{t("registerSubtitle")}</p>
                 </div>
                 <GuestForm
                   onSubmit={(data) => createGuestMutation.mutate(data)}
@@ -188,7 +193,7 @@ export default function Reception() {
             />
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Letzte Eintritte (Spieltag)</h3>
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">{t("lastEntriesSpieltag")}</h3>
                 <EntryLog
                   entries={spieltagEntries.slice(0, 5)}
                   onConfirmTicket={(id) => confirmTicketMutation.mutate(id)}
@@ -197,13 +202,13 @@ export default function Reception() {
                 />
               </div>
               <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Gesperrte Gäste</h3>
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">{t("blockedGuestsTitle")}</h3>
                 {blockedGuests.length === 0 ? (
                   <div className="text-center py-8">
                     <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-3">
                       <Users className="w-6 h-6 text-emerald-500" />
                     </div>
-                    <p className="text-gray-400 text-sm">Keine gesperrten Gäste</p>
+                    <p className="text-gray-400 text-sm">{t("noBlockedGuests")}</p>
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -218,11 +223,11 @@ export default function Reception() {
                             {guest.firstName} {guest.lastName}
                           </p>
                           <p className="text-xs text-red-600">
-                            Gesperrt bis: {guest.blockUntil || "Unbefristet"}
+                            {t("blockedUntil")}: {guest.blockUntil || t("indefinite")}
                           </p>
                         </div>
                         <div className="px-2 py-1 rounded-md bg-red-100 text-red-700 text-xs font-medium">
-                          Gesperrt
+                          {t("blocked")}
                         </div>
                       </div>
                     ))}
@@ -235,7 +240,7 @@ export default function Reception() {
           <TabsContent value="guests">
             {showNewOnly && (
               <div className="mb-4 flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-xl">
-                <p className="text-sm text-blue-700 font-medium">Nur neue Gäste dieses Spieltags angezeigt</p>
+                <p className="text-sm text-blue-700 font-medium">{t("showOnlyNewBanner")}</p>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -243,7 +248,7 @@ export default function Reception() {
                   className="text-blue-600 hover:text-blue-800 text-xs"
                   data-testid="button-show-all-guests"
                 >
-                  Alle anzeigen
+                  {t("showAll")}
                 </Button>
               </div>
             )}
@@ -257,8 +262,8 @@ export default function Reception() {
           <TabsContent value="entries">
             <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
               <div className="mb-6">
-                <h2 className="text-2xl font-bold text-gray-900">Eintrittsliste</h2>
-                <p className="text-gray-500 mt-1">Alle erfassten Eintritte</p>
+                <h2 className="text-2xl font-bold text-gray-900">{t("entryListTitle")}</h2>
+                <p className="text-gray-500 mt-1">{t("entryListSubtitle")}</p>
               </div>
               <EntryLog
                 entries={allEntries}
@@ -284,18 +289,26 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2 } from "lucide-react";
 
-const CATEGORY_LABELS: Record<number, string> = {
-  1: "Präferenz 1 – Getränk",
-  2: "Präferenz 2 – Essen",
-  3: "Präferenz 3 – Spiel / Maschine",
-  4: "Präferenz 4 – Sonstiges",
-};
-
 function BackofficePreferences() {
   const [newValue, setNewValue] = useState("");
   const [newCategory, setNewCategory] = useState("1");
   const [newLabel, setNewLabel] = useState("");
   const { toast } = useToast();
+  const { t } = useI18n();
+
+  const CATEGORY_LABELS: Record<number, string> = {
+    1: t("prefCat1"),
+    2: t("prefCat2"),
+    3: t("prefCat3"),
+    4: t("prefCat4"),
+  };
+
+  const CATEGORY_SHORT: Record<number, string> = {
+    1: t("catShort1"),
+    2: t("catShort2"),
+    3: t("catShort3"),
+    4: t("catShort4"),
+  };
 
   const { data: options = [], isLoading } = useQ<PreferenceOption[]>({
     queryKey: ["/api/preferences"],
@@ -310,7 +323,7 @@ function BackofficePreferences() {
       queryClient.invalidateQueries({ queryKey: ["/api/preferences"] });
       setNewValue("");
       setNewLabel("");
-      toast({ title: "Erfolg", description: "Option hinzugefügt." });
+      toast({ title: t("successTitle"), description: t("optionAdded") });
     },
   });
 
@@ -320,7 +333,7 @@ function BackofficePreferences() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/preferences"] });
-      toast({ title: "Gelöscht", description: "Option wurde entfernt." });
+      toast({ title: t("deleted"), description: t("optionRemoved") });
     },
   });
 
@@ -333,28 +346,28 @@ function BackofficePreferences() {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-        <h2 className="text-2xl font-bold text-gray-900 mb-1">Präferenz-Verwaltung</h2>
+        <h2 className="text-2xl font-bold text-gray-900 mb-1">{t("prefManagement")}</h2>
         <p className="text-gray-500 text-sm mb-6">
-          Definieren Sie die Auswahloptionen für Gästepräferenzen
+          {t("prefManagementDesc")}
         </p>
 
         <div className="flex gap-3 items-end mb-8 p-4 bg-gray-50 border border-gray-200 rounded-xl">
           <div className="flex-1">
-            <label className="text-sm font-medium text-gray-700 mb-1.5 block">Kategorie</label>
+            <label className="text-sm font-medium text-gray-700 mb-1.5 block">{t("category")}</label>
             <Select value={newCategory} onValueChange={setNewCategory}>
               <SelectTrigger className="bg-white border-gray-300 text-gray-900 h-10" data-testid="select-pref-category">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-white border-gray-200">
-                <SelectItem value="1">1 – Getränk</SelectItem>
-                <SelectItem value="2">2 – Essen</SelectItem>
-                <SelectItem value="3">3 – Spiel / Maschine</SelectItem>
-                <SelectItem value="4">4 – Sonstiges</SelectItem>
+                <SelectItem value="1">{CATEGORY_SHORT[1]}</SelectItem>
+                <SelectItem value="2">{CATEGORY_SHORT[2]}</SelectItem>
+                <SelectItem value="3">{CATEGORY_SHORT[3]}</SelectItem>
+                <SelectItem value="4">{CATEGORY_SHORT[4]}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="flex-1">
-            <label className="text-sm font-medium text-gray-700 mb-1.5 block">Wert</label>
+            <label className="text-sm font-medium text-gray-700 mb-1.5 block">{t("value")}</label>
             <Input
               value={newValue}
               onChange={(e) => setNewValue(e.target.value)}
@@ -377,7 +390,7 @@ function BackofficePreferences() {
             data-testid="button-add-pref"
           >
             <Plus className="w-4 h-4 mr-1" />
-            Hinzufügen
+            {t("add")}
           </Button>
         </div>
 
@@ -388,7 +401,7 @@ function BackofficePreferences() {
                 {group.label}
               </h3>
               {group.items.length === 0 ? (
-                <p className="text-sm text-gray-400 italic">Keine Optionen definiert</p>
+                <p className="text-sm text-gray-400 italic">{t("noOptionsDefined")}</p>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {group.items.map((item) => (

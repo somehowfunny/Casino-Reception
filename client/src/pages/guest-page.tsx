@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LanguageToggle } from "@/components/language-toggle";
+import { useI18n } from "@/lib/i18n";
 import {
   ArrowLeft,
   Calendar,
@@ -44,6 +46,8 @@ export default function GuestPage() {
   const guestId = parseInt(params.id || "0");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { t, lang } = useI18n();
+  const locale = lang === "de" ? "de-DE" : "en-US";
   const [ticketNumber, setTicketNumber] = useState("");
   const [entryNotes, setEntryNotes] = useState("");
 
@@ -51,7 +55,7 @@ export default function GuestPage() {
     queryKey: ["/api/guests", "detail", guestId],
     queryFn: async () => {
       const res = await fetch(`/api/guests/${guestId}`);
-      if (!res.ok) throw new Error("Gast nicht gefunden");
+      if (!res.ok) throw new Error(t("guestNotFound"));
       return res.json();
     },
   });
@@ -71,10 +75,10 @@ export default function GuestPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/guests"] });
       setTicketNumber("");
       setEntryNotes("");
-      toast({ title: "Erfolg", description: "Eintritt wurde erfasst." });
+      toast({ title: t("successTitle"), description: t("entryRecorded") });
     },
     onError: (error: Error) => {
-      toast({ title: "Zugang verweigert", description: error.message, variant: "destructive" });
+      toast({ title: t("accessDenied"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -86,7 +90,7 @@ export default function GuestPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/entries/guest", guestId] });
       queryClient.invalidateQueries({ queryKey: ["/api/entries"] });
-      toast({ title: "Ticket ausgegeben", description: "Das Ticket wurde erfolgreich ausgegeben." });
+      toast({ title: t("ticketIssuedToast"), description: t("ticketIssuedDesc") });
     },
   });
 
@@ -106,9 +110,9 @@ export default function GuestPage() {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-500 text-lg">Gast nicht gefunden</p>
+          <p className="text-gray-500 text-lg">{t("guestNotFound")}</p>
           <Button onClick={() => setLocation("/")} variant="ghost" className="mt-4 text-amber-600">
-            Zurück zur Übersicht
+            {t("backToOverview")}
           </Button>
         </div>
       </div>
@@ -135,14 +139,17 @@ export default function GuestPage() {
   return (
     <div className="min-h-screen bg-white">
       <header className="border-b border-gray-200 bg-white sticky top-0 z-50 shadow-sm">
-        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center gap-4">
-          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-md">
-            <span className="text-lg font-bold text-white">C</span>
+        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-md">
+              <span className="text-lg font-bold text-white">C</span>
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-gray-900 tracking-tight">{t("appTitle")}</h1>
+              <p className="text-xs text-amber-600 font-medium tracking-wider uppercase">{t("guestProfile")}</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-gray-900 tracking-tight">Casino Rezeption</h1>
-            <p className="text-xs text-amber-600 font-medium tracking-wider uppercase">Gastprofil</p>
-          </div>
+          <LanguageToggle />
         </div>
       </header>
 
@@ -154,7 +161,7 @@ export default function GuestPage() {
           data-testid="button-back"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
-          Zurück zur Übersicht
+          {t("backToOverview")}
         </Button>
 
         <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
@@ -176,12 +183,12 @@ export default function GuestPage() {
                     {guest.blocked ? (
                       <div className="flex items-center gap-1.5 text-red-600">
                         <ShieldAlert className="w-4 h-4" />
-                        <span className="text-sm font-medium">Gesperrt</span>
+                        <span className="text-sm font-medium">{t("accessBlocked")}</span>
                       </div>
                     ) : (
                       <div className="flex items-center gap-1.5 text-emerald-600">
                         <ShieldCheck className="w-4 h-4" />
-                        <span className="text-sm font-medium">Zugang erlaubt</span>
+                        <span className="text-sm font-medium">{t("accessAllowed")}</span>
                       </div>
                     )}
                   </div>
@@ -198,58 +205,58 @@ export default function GuestPage() {
 
           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Persönliche Daten</h3>
-              <InfoRow icon={Calendar} label="Geburtsdatum" value={new Date(guest.dateOfBirth).toLocaleDateString("de-DE")} color="text-amber-500" />
-              {guest.nationality && <InfoRow icon={Globe} label="Nationalität" value={guest.nationality} color="text-amber-500" />}
+              <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">{t("personalData")}</h3>
+              <InfoRow icon={Calendar} label={t("dateOfBirth")} value={new Date(guest.dateOfBirth).toLocaleDateString(locale)} color="text-amber-500" />
+              {guest.nationality && <InfoRow icon={Globe} label={t("nationality")} value={guest.nationality} color="text-amber-500" />}
               <InfoRow icon={IdCard} label={guest.idType} value={guest.idNumber} color="text-amber-500" />
-              <InfoRow icon={User} label="Registriert" value={guest.createdAt ? new Date(guest.createdAt).toLocaleDateString("de-DE") : "—"} color="text-amber-500" />
+              <InfoRow icon={User} label={t("registered")} value={guest.createdAt ? new Date(guest.createdAt).toLocaleDateString(locale) : "—"} color="text-amber-500" />
             </div>
 
             <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Kontakt & Adresse</h3>
+              <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">{t("contactAddress")}</h3>
               {(guest.address || guest.addressCity) && (
                 <InfoRow
                   icon={MapPin}
-                  label="Adresse"
+                  label={t("address")}
                   value={[guest.address, guest.addressPostalCode, guest.addressCity, guest.addressCountry].filter(Boolean).join(", ")}
                   color="text-blue-500"
                 />
               )}
               {guest.mobileNumber && (
-                <InfoRow icon={Smartphone} label="Mobil" value={`${guest.mobilePrefix || ""} ${guest.mobileNumber}`} color="text-blue-500" />
+                <InfoRow icon={Smartphone} label={t("mobile")} value={`${guest.mobilePrefix || ""} ${guest.mobileNumber}`} color="text-blue-500" />
               )}
               {guest.phoneNumber && (
-                <InfoRow icon={Phone} label="Telefon" value={`${guest.phonePrefix || ""} ${guest.phoneNumber}`} color="text-blue-500" />
+                <InfoRow icon={Phone} label={t("phone")} value={`${guest.phonePrefix || ""} ${guest.phoneNumber}`} color="text-blue-500" />
               )}
-              {guest.email1 && <InfoRow icon={Mail} label="E-Mail 1" value={guest.email1} color="text-blue-500" />}
-              {guest.email2 && <InfoRow icon={Mail} label="E-Mail 2" value={guest.email2} color="text-blue-500" />}
+              {guest.email1 && <InfoRow icon={Mail} label={t("email1")} value={guest.email1} color="text-blue-500" />}
+              {guest.email2 && <InfoRow icon={Mail} label={t("email2")} value={guest.email2} color="text-blue-500" />}
             </div>
 
             {(guest.preference1 || guest.preference2 || guest.preference3 || guest.preference4) && (
               <div className="md:col-span-2 space-y-1">
-                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Präferenzen</h3>
+                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">{t("sectionPreferences")}</h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   {guest.preference1 && (
                     <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                      <p className="text-xs text-gray-400 mb-0.5">Getränk</p>
+                      <p className="text-xs text-gray-400 mb-0.5">{t("prefDrink")}</p>
                       <p className="text-sm font-medium text-gray-900">{guest.preference1}</p>
                     </div>
                   )}
                   {guest.preference2 && (
                     <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                      <p className="text-xs text-gray-400 mb-0.5">Essen</p>
+                      <p className="text-xs text-gray-400 mb-0.5">{t("prefFood")}</p>
                       <p className="text-sm font-medium text-gray-900">{guest.preference2}</p>
                     </div>
                   )}
                   {guest.preference3 && (
                     <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                      <p className="text-xs text-gray-400 mb-0.5">Spiel</p>
+                      <p className="text-xs text-gray-400 mb-0.5">{t("prefGame")}</p>
                       <p className="text-sm font-medium text-gray-900">{guest.preference3}</p>
                     </div>
                   )}
                   {guest.preference4 && (
                     <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                      <p className="text-xs text-gray-400 mb-0.5">Sonstiges</p>
+                      <p className="text-xs text-gray-400 mb-0.5">{t("prefOther")}</p>
                       <p className="text-sm font-medium text-gray-900">{guest.preference4}</p>
                     </div>
                   )}
@@ -259,15 +266,15 @@ export default function GuestPage() {
 
             {guest.blocked && (
               <div className="md:col-span-2 p-4 bg-red-50 border border-red-200 rounded-xl">
-                <h3 className="text-sm font-semibold text-red-700 mb-2">Sperrung</h3>
-                <InfoRow icon={ShieldAlert} label="Gesperrt bis" value={guest.blockUntil ? new Date(guest.blockUntil).toLocaleDateString("de-DE") : "Unbefristet"} color="text-red-500" />
-                {guest.blockReason && <InfoRow icon={FileText} label="Grund" value={guest.blockReason} color="text-red-500" />}
+                <h3 className="text-sm font-semibold text-red-700 mb-2">{t("blockSection")}</h3>
+                <InfoRow icon={ShieldAlert} label={t("blockedUntil")} value={guest.blockUntil ? new Date(guest.blockUntil).toLocaleDateString(locale) : t("indefinite")} color="text-red-500" />
+                {guest.blockReason && <InfoRow icon={FileText} label={t("blockReason")} value={guest.blockReason} color="text-red-500" />}
               </div>
             )}
 
             {guest.notes && (
               <div className="md:col-span-2">
-                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-2">Notizen</h3>
+                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-2">{t("notes")}</h3>
                 <p className="text-sm text-gray-700 bg-gray-50 p-3 rounded-lg border border-gray-200">
                   {guest.notes}
                 </p>
@@ -280,11 +287,11 @@ export default function GuestPage() {
           <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
             <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
               <Plus className="w-5 h-5 text-amber-600" />
-              Neuen Eintritt erfassen
+              {t("newEntry")}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium text-gray-700 mb-1.5 block">Ticketnummer</label>
+                <label className="text-sm font-medium text-gray-700 mb-1.5 block">{t("ticketNumber")}</label>
                 <Input
                   value={ticketNumber}
                   onChange={(e) => setTicketNumber(e.target.value)}
@@ -294,11 +301,11 @@ export default function GuestPage() {
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-gray-700 mb-1.5 block">Notizen</label>
+                <label className="text-sm font-medium text-gray-700 mb-1.5 block">{t("notes")}</label>
                 <Input
                   value={entryNotes}
                   onChange={(e) => setEntryNotes(e.target.value)}
-                  placeholder="Besondere Hinweise..."
+                  placeholder={t("specialNotes")}
                   className="bg-white border border-gray-400 text-gray-900 placeholder:text-gray-400 focus:border-amber-500 h-10"
                   data-testid="input-entry-notes"
                 />
@@ -315,13 +322,13 @@ export default function GuestPage() {
               ) : (
                 <Ticket className="w-4 h-4 mr-2" />
               )}
-              Eintritt erfassen
+              {t("recordEntry")}
             </Button>
           </div>
         )}
 
         <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Besuchshistorie</h3>
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">{t("visitHistory")}</h3>
           {entriesLoading ? (
             <div className="space-y-3">
               {[1, 2].map((i) => (
@@ -331,7 +338,7 @@ export default function GuestPage() {
           ) : guestEntries.length === 0 ? (
             <div className="text-center py-8">
               <Ticket className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-              <p className="text-gray-400 text-sm">Keine Eintritte erfasst</p>
+              <p className="text-gray-400 text-sm">{t("noEntriesRecorded")}</p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -351,11 +358,11 @@ export default function GuestPage() {
                     </div>
                     <div>
                       <p className="text-sm text-gray-900 font-medium">
-                        {entry.ticketNumber || "Ohne Ticket"}
+                        {entry.ticketNumber || t("withoutTicket")}
                       </p>
                       <p className="text-xs text-gray-500">
                         {entry.entryTime
-                          ? new Date(entry.entryTime).toLocaleString("de-DE")
+                          ? new Date(entry.entryTime).toLocaleString(locale)
                           : "—"}
                       </p>
                       {entry.notes && (
@@ -366,7 +373,7 @@ export default function GuestPage() {
                   {entry.ticketConfirmed ? (
                     <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs">
                       <Check className="w-3 h-3 mr-1" />
-                      Ticket Ausgegeben
+                      {t("ticketIssued")}
                     </Badge>
                   ) : (
                     <Button
@@ -376,7 +383,7 @@ export default function GuestPage() {
                       data-testid={`button-confirm-ticket-${entry.id}`}
                     >
                       <Check className="w-3 h-3 mr-1" />
-                      Ticket Ausgegeben
+                      {t("ticketIssued")}
                     </Button>
                   )}
                 </div>
