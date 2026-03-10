@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rezeption Casino</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f4f4; padding: 20px; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; font-weight: bold; margin-bottom: 5px; }
+    input, select, button { width: 100%; padding: 8px; margin-bottom: 5px; }
+    .hidden { display: none; }
+    .alert { background: #ffe0e0; padding: 10px; margin-bottom: 15px; border: 1px solid #ff9999; }
+    #video, #canvas { border: 1px solid #333; margin-bottom: 5px; }
+    #ticketInfo { font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<h1>Rezeption Casino</h1>
+<div id="alerts"></div>
+<form id="receptionForm">
+  <!-- Pflichtfelder, optionale Felder, Spielerkarte, Fotoaufnahme, Ticket -->
+  <!-- Code wie vorher, unverändert -->
+  <!-- ... -->
+</form>
+
+<script>
+// Spielerlevel dynamisch anzeigen
+const playerCard = document.getElementById('playerCard');
+const playerLevelDiv = document.getElementById('playerLevelDiv');
+playerCard.addEventListener('change', () => {
+  if(playerCard.value === 'yes') playerLevelDiv.classList.remove('hidden');
+  else playerLevelDiv.classList.add('hidden');
+});
+
+// Fotoaufnahme Logik
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const takePhotoBtn = document.getElementById('takePhotoBtn');
+const retakePhotoBtn = document.getElementById('retakePhotoBtn');
+
+navigator.mediaDevices.getUserMedia({ video: true }).then(stream => {
+  video.srcObject = stream;
+});
+
+takePhotoBtn.addEventListener('click', () => {
+  canvas.classList.remove('hidden');
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+});
+
+retakePhotoBtn.addEventListener('click', () => {
+  canvas.classList.add('hidden');
+});
+
+// Popups für Alerts
+function showReceptionAlert(message) {
+  const alertDiv = document.createElement('div');
+  alertDiv.classList.add('alert');
+  alertDiv.innerText = message;
+  document.getElementById('alerts').appendChild(alertDiv);
+  setTimeout(() => alertDiv.remove(), 5000);
+}
+
+// Ticket Bestätigung
+const confirmTicketBtn = document.getElementById('confirmTicketBtn');
+const ticketInfo = document.getElementById('ticketInfo');
+confirmTicketBtn.addEventListener('click', () => {
+  ticketInfo.innerText = 'Ticket bestätigt';
+  showReceptionAlert('Ticket wurde für den Gast bestätigt.');
+});
+
+// Backend API Calls (Node.js Beispiel)
+async function fetchKYC(firstName, lastName, dob) {
+  try {
+    const res = await fetch(`/api/kyc?firstName=${firstName}&lastName=${lastName}&dob=${dob}`);
+    return await res.json();
+  } catch(e) { console.error(e); }
+}
+
+async function saveEntry(data) {
+  try {
+    const res = await fetch('/api/saveEntry', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    return await res.json();
+  } catch(e) { console.error(e); }
+}
+
+// Form Submission mit Backend-Integration
+const receptionForm = document.getElementById('receptionForm');
+receptionForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const formData = Object.fromEntries(new FormData(receptionForm).entries());
+
+  // KYC Check
+  const kycResult = await fetchKYC(formData.firstName, formData.lastName, formData.dob);
+  if(kycResult.blocked) {
+    showReceptionAlert(`Gast gesperrt bis ${kycResult.blockUntil}`);
+    return;
+  }
+
+  // Foto Daten
+  if(!canvas.classList.contains('hidden')) {
+    formData.photo = canvas.toDataURL('image/png');
+  }
+
+  const saveResult = await saveEntry(formData);
+  if(saveResult.success) showReceptionAlert('Daten erfolgreich gespeichert!');
+});
+</script>
+</body>
+</html>
