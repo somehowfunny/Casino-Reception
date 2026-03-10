@@ -1,38 +1,81 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { guests, entries, type Guest, type InsertGuest, type Entry, type InsertEntry } from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, and, or, ilike } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getGuests(): Promise<Guest[]>;
+  getGuest(id: number): Promise<Guest | undefined>;
+  searchGuests(query: string): Promise<Guest[]>;
+  createGuest(guest: InsertGuest): Promise<Guest>;
+  updateGuest(id: number, guest: Partial<InsertGuest>): Promise<Guest | undefined>;
+  checkKYC(firstName: string, lastName: string, dob: string): Promise<{ blocked: boolean; blockUntil?: string | null; blockReason?: string | null }>;
+  getEntries(): Promise<Entry[]>;
+  getEntriesByGuest(guestId: number): Promise<Entry[]>;
+  createEntry(entry: InsertEntry): Promise<Entry>;
+  updateEntry(id: number, data: Partial<InsertEntry>): Promise<Entry | undefined>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async getGuests(): Promise<Guest[]> {
+    return db.select().from(guests).orderBy(desc(guests.createdAt));
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getGuest(id: number): Promise<Guest | undefined> {
+    const [guest] = await db.select().from(guests).where(eq(guests.id, id));
+    return guest;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
+  async searchGuests(query: string): Promise<Guest[]> {
+    return db.select().from(guests).where(
+      or(
+        ilike(guests.firstName, `%${query}%`),
+        ilike(guests.lastName, `%${query}%`),
+        ilike(guests.idNumber, `%${query}%`)
+      )
+    ).orderBy(desc(guests.createdAt));
+  }
+
+  async createGuest(guest: InsertGuest): Promise<Guest> {
+    const [created] = await db.insert(guests).values(guest).returning();
+    return created;
+  }
+
+  async updateGuest(id: number, data: Partial<InsertGuest>): Promise<Guest | undefined> {
+    const [updated] = await db.update(guests).set(data).where(eq(guests.id, id)).returning();
+    return updated;
+  }
+
+  async checkKYC(firstName: string, lastName: string, dob: string): Promise<{ blocked: boolean; blockUntil?: string | null; blockReason?: string | null }> {
+    const [guest] = await db.select().from(guests).where(
+      and(
+        ilike(guests.firstName, firstName),
+        ilike(guests.lastName, lastName),
+        eq(guests.dateOfBirth, dob)
+      )
     );
+    if (guest && guest.blocked) {
+      return { blocked: true, blockUntil: guest.blockUntil, blockReason: guest.blockReason };
+    }
+    return { blocked: false };
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async getEntries(): Promise<Entry[]> {
+    return db.select().from(entries).orderBy(desc(entries.entryTime));
+  }
+
+  async getEntriesByGuest(guestId: number): Promise<Entry[]> {
+    return db.select().from(entries).where(eq(entries.guestId, guestId)).orderBy(desc(entries.entryTime));
+  }
+
+  async createEntry(entry: InsertEntry): Promise<Entry> {
+    const [created] = await db.insert(entries).values(entry).returning();
+    return created;
+  }
+
+  async updateEntry(id: number, data: Partial<InsertEntry>): Promise<Entry | undefined> {
+    const [updated] = await db.update(entries).set(data).where(eq(entries.id, id)).returning();
+    return updated;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
